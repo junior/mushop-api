@@ -1,0 +1,10 @@
+# Agents may use only the tools in route.yaml. On top of gateway.
+#
+# Write your Gateway and your address into that file first. Then:
+#
+#   kubectl apply -k deploy/kubernetes/agents
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: mushop
+resources:
+  - route.yaml

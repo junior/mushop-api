@@ -1,0 +1,49 @@
+# The same shop, but catalogue, cart, customer and order are services of their
+# own:
+#
+#   docker compose -f compose.yaml -f compose.split.yaml up
+#
+# The program itself plays them here, and the catalogue has other products, so
+# you see at once that a service answers. To use one of yours, write its address
+# into the environment of the shop.
+x-part: &part
+  image: ghcr.io/junior/mushop-api:0.1.0
+  pull_policy: never # the shop builds it
+  networks: [parts]
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  shop:
+    environment:
+      MUSHOP_CATALOGUE: http://catalogue:8080
+      MUSHOP_CART: http://cart:8080
+      MUSHOP_CUSTOMER: http://customer:8080
+      MUSHOP_ORDER: http://order:8080
+    networks: [default, parts]
+
+  catalogue:
+    <<: *part
+    environment:
+      MUSHOP_SERVE: catalogue
+      MUSHOP_PRODUCTS: /products
+    volumes: ["./examples/catalogue:/products:ro"]
+
+  cart:
+    <<: *part
+    environment: {MUSHOP_SERVE: cart}
+
+  customer:
+    <<: *part
+    environment: {MUSHOP_SERVE: customer}
+
+  order:
+    <<: *part
+    environment: {MUSHOP_SERVE: order}
+
+networks:
+  # The parts believe whoever calls them, so no other container is in here, and
+  # they cannot call anybody outside.
+  parts:
+    internal: true

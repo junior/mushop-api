@@ -1,0 +1,138 @@
+[
+  {
+    "id": "TOY-101",
+    "brand": "Mu Play",
+    "title": "Just a Box",
+    "description": "An empty box, still the favorite toy of most cats. It is not a litter box, but somebody will have to explain that.",
+    "price": 300,
+    "stock": 99,
+    "categories": ["Storage", "Litter Boxes"],
+    "images": ["TOY-101.svg"],
+    "size": "40 x 30 x 28 cm"
+  },
+  {
+    "id": "POST-201",
+    "brand": "Mu Play",
+    "title": "Not the Sofa Scratching Post",
+    "description": "A tall post wrapped in rope for claws that had other plans. Put it next to the sofa and hope for the best.",
+    "price": 3850,
+    "stock": 24,
+    "categories": ["Grooming Tools"],
+    "images": ["POST-201.svg"],
+    "size": "80 cm high",
+    "colors": "violet, cyan"
+  },
+  {
+    "id": "TOY-104",
+    "brand": "Mu Play",
+    "title": "Rolling Snack Planet",
+    "description": "A ball that drops one treat at a time. Dinner takes an hour, and there is something to watch.",
+    "price": 1650,
+    "stock": 31,
+    "categories": ["Auto Feeders"],
+    "images": ["TOY-104.svg"],
+    "size": "14 cm"
+  },
+  {
+    "id": "TOY-102",
+    "brand": "Mu Play",
+    "title": "Three in the Morning Mouse",
+    "description": "A felt mouse with a small bell. It rests all day, starts work at three, and collects the dust under the bed on its way.",
+    "price": 540,
+    "stock": 73,
+    "categories": ["Cleaning Supplies"],
+    "images": ["TOY-102.svg"],
+    "colors": "violet"
+  },
+  {
+    "id": "POST-202",
+    "brand": "Mu Play",
+    "title": "Walk-Through Brush Arch",
+    "description": "Soft bristles comb whoever walks through. It works because the cat thinks it was its own idea.",
+    "price": 1290,
+    "stock": 17,
+    "categories": ["Brushes", "Grooming Tools"],
+    "images": ["POST-202.svg"],
+    "size": "36 x 32 cm"
+  },
+  {
+    "id": "TOY-103",
+    "brand": "Mu Play",
+    "title": "Fish Without Fish",
+    "description": "A plush fish with nothing on its list of ingredients. It fits every diet, and it can be washed.",
+    "price": 890,
+    "stock": 42,
+    "categories": ["Limited Diet", "Wet Food"],
+    "images": ["TOY-103.svg"],
+    "size": "22 cm",
+    "colors": "orange"
+  },
+  {
+    "id": "TOY-105",
+    "brand": "Mu Play",
+    "title": "Round and Round Track",
+    "description": "A ball that runs in a circle and never gets away. Nobody has told the cat.",
+    "price": 1380,
+    "stock": 28,
+    "categories": ["Bowls"],
+    "images": ["TOY-105.svg"],
+    "size": "26 cm",
+    "colors": "pink, cyan"
+  },
+  {
+    "id": "TOY-106",
+    "brand": "Mu Play",
+    "title": "Crinkle Mat",
+    "description": "A mat that sounds exactly like a food pouch being opened. Good for play, and to learn where the cat is.",
+    "price": 980,
+    "stock": 36,
+    "categories": ["Placemats", "Food Pouches"],
+    "images": ["TOY-106.svg"],
+    "size": "50 x 35 cm"
+  },
+  {
+    "id": "POST-203",
+    "brand": "Mu Play",
+    "title": "Cardboard Toast Scratcher",
+    "description": "A slice of toast as long as a cat, made of thick cardboard. It cannot be eaten, which has never stopped anybody.",
+    "price": 1240,
+    "stock": 0,
+    "categories": ["Dry Food"],
+    "images": ["POST-203.svg"],
+    "size": "48 x 42 cm"
+  },
+  {
+    "id": "TOY-107",
+    "brand": "Mu Play",
+    "title": "Bathtub Duck",
+    "description": "A duck that takes the bath so that the cat does not have to. It has never complained.",
+    "price": 620,
+    "stock": 55,
+    "categories": ["Shampoos and Conditioners"],
+    "images": ["TOY-107.svg"],
+    "size": "9 cm"
+  },
+  {
+    "id": "POST-204",
+    "brand": "Mu Play",
+    "title": "Friendly Cactus Post",
+    "description": "A scratching post that is softer than it looks. Please do not fill the pot with sand. You know why.",
+    "price": 4400,
+    "stock": 8,
+    "categories": ["Litter Accessories", "Grooming Tools"],
+    "images": ["POST-204.svg"],
+    "size": "70 cm high",
+    "colors": "green"
+  },
+  {
+    "id": "TOY-108",
+    "brand": "Mu Play",
+    "title": "Clean Sock",
+    "description": "A new sock to chase and to hide. The smell that made the old one so popular has been left out.",
+    "price": 410,
+    "stock": 1,
+    "categories": ["Deodorizers"],
+    "images": ["TOY-108.svg"],
+    "colors": "cyan, pink"
+  }
+]

@@ -1,0 +1,58 @@
+# One match per tool, with nothing but the Gateway API. It works because clients
+# of MCP 2026-07-28 name the method and the tool in headers, and the program
+# refuses a call whose headers say something else than its body.
+#
+# Here agents get the tools to look at products, but not those to put a purchase
+# together. To allow another tool, repeat the last match with its name.
+# tools/list still names all of them, because the program does not know this rule.
+#
+# With or without this file, only a person can order: the program itself has no
+# tool for it.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mushop-agents
+spec:
+  # The same Gateway and the same names as in gateway/route.yaml. If the other
+  # route named the host more exactly, its rules would come first.
+  parentRefs:
+    - {name: my-gateway, namespace: my-gateway-namespace}
+  hostnames: [shop.example.com]
+  rules:
+    # Every match for MCP asks for the revision. In older ones nobody compares the
+    # headers with the body, so clients that speak nothing newer stay outside.
+    - matches:
+        - path: {type: Exact, value: /api/ucp/guest-profile.json} # every call names it
+        - path: &mcp {type: Exact, value: /api/ucp/mcp}
+          headers:
+            - &revision {name: MCP-Protocol-Version, value: "2026-07-28"}
+            - {name: Mcp-Method, value: server/discover}
+        - path: *mcp
+          headers:
+            - *revision
+            - {name: Mcp-Method, value: tools/list}
+        - path: *mcp
+          headers:
+            - *revision
+            - &call {name: Mcp-Method, value: tools/call}
+            - {name: Mcp-Name, value: search_catalog}
+        - path: *mcp
+          headers:
+            - *revision
+            - *call
+            - {name: Mcp-Name, value: lookup_catalog}
+        - path: *mcp
+          headers:
+            - *revision
+            - *call
+            - {name: Mcp-Name, value: get_product}
+      backendRefs:
+        - {name: mushop-api, port: 80}
+    # Everything else for agents ends here, also the same tools over plain HTTP.
+    # Without this rule it would go on to the other route. A route cannot say
+    # no, so it names a Service that does not exist: the answer is status 500,
+    # and the gateway reports that it does not find the Service.
+    - matches:
+        - path: {type: PathPrefix, value: /api/ucp}
+      backendRefs:
+        - {name: closed, port: 80}

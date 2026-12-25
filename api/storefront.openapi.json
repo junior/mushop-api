@@ -1,0 +1,665 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MuShop: the calls of the storefront",
+    "version": "1.0.0",
+    "description": "Every refusal is a Problem, and so is the 500 that any call gives if the program itself makes a mistake.",
+    "license": {"name": "Apache License 2.0", "identifier": "Apache-2.0"}
+  },
+  "servers": [{"url": "http://localhost:8080"}],
+  "security": [],
+  "paths": {
+    "/api/config": {
+      "get": {
+        "operationId": "getConfig",
+        "summary": "Settings for the pages, of which this shop needs none.",
+        "responses": {
+          "200": {
+            "description": "An object without fields.",
+            "headers": {"ETag": {"$ref": "#/components/headers/Tag"}},
+            "content": {"application/json": {"schema": {"type": "object"}}}
+          },
+          "304": {"$ref": "#/components/responses/Unchanged"}
+        }
+      }
+    },
+    "/api/catalogue": {
+      "get": {
+        "operationId": "listProducts",
+        "summary": "The products, as a plain list.",
+        "parameters": [
+          {"name": "categories", "in": "query", "description": "Categories with commas between them, for the products in any of them.", "schema": {"type": "string"}},
+          {"name": "size", "in": "query", "description": "How many products are on a page, or all of them if it is missing.", "schema": {"type": "integer", "minimum": 1, "maximum": 1000}},
+          {"name": "page", "in": "query", "description": "Which page of that size, 1 if it is missing.", "schema": {"type": "integer", "minimum": 1, "maximum": 1000000}}
+        ],
+        "responses": {
+          "200": {
+            "description": "The products that match, [] if there are none.",
+            "headers": {"ETag": {"$ref": "#/components/headers/Tag"}},
+            "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/Product"}}}}
+          },
+          "304": {"$ref": "#/components/responses/Unchanged"},
+          "400": {"$ref": "#/components/responses/Invalid"},
+          "503": {"$ref": "#/components/responses/Unavailable"}
+        }
+      }
+    },
+    "/api/catalogue/{id}": {
+      "get": {
+        "operationId": "getProduct",
+        "summary": "One product.",
+        "parameters": [{"$ref": "#/components/parameters/ProductId"}],
+        "responses": {
+          "200": {
+            "description": "The product.",
+            "headers": {"ETag": {"$ref": "#/components/headers/Tag"}},
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Product"}}}
+          },
+          "304": {"$ref": "#/components/responses/Unchanged"},
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "503": {"$ref": "#/components/responses/Unavailable"}
+        }
+      }
+    },
+    "/api/catalogue/images/{file}": {
+      "get": {
+        "operationId": "getPicture",
+        "summary": "A picture of a product.",
+        "parameters": [
+          {"name": "file", "in": "path", "required": true, "description": "A name from imageUrl.", "schema": {"type": "string"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "The picture, with the type that belongs to the ending of its name.",
+            "content": {"image/svg+xml": {}, "image/png": {}, "image/jpeg": {}, "image/webp": {}, "image/avif": {}}
+          },
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "503": {"$ref": "#/components/responses/Unavailable"}
+        }
+      }
+    },
+    "/api/cart": {
+      "get": {
+        "operationId": "getCart",
+        "summary": "What the visitor has picked, and a cart for somebody who has none.",
+        "responses": {
+          "200": {
+            "description": "The lines, [] if there are none.",
+            "headers": {"Set-Cookie": {"$ref": "#/components/headers/CookieForNewCart"}},
+            "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/CartLine"}}}}
+          },
+          "503": {"$ref": "#/components/responses/Unavailable"}
+        }
+      },
+      "post": {
+        "operationId": "addToCart",
+        "summary": "Puts more of a product into the cart.",
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {
+            "type": "object",
+            "required": ["id"],
+            "properties": {
+              "id": {"type": "string", "minLength": 1, "description": "The id of the product."},
+              "quantity": {"type": "integer", "minimum": 1, "description": "How many more, 1 if it is missing, but never more than 99 in the cart."}
+            }
+          }}}
+        },
+        "responses": {
+          "201": {"$ref": "#/components/responses/CartChanged"},
+          "400": {"$ref": "#/components/responses/Invalid"},
+          "403": {"$ref": "#/components/responses/OtherSite"},
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "413": {"$ref": "#/components/responses/TooLarge"},
+          "503": {"$ref": "#/components/responses/Unavailable"}
+        }
+      },
+      "delete": {
+        "operationId": "emptyCart",
+        "summary": "Takes everything out of the cart, if there is something in it.",
+        "responses": {
+          "200": {"$ref": "#/components/responses/CartChanged"},
+          "400": {"$ref": "#/components/responses/Invalid"},
+          "403": {"$ref": "#/components/responses/OtherSite"},
+          "503": {"$ref": "#/components/responses/Unavailable"}
+        }
+      }
+    },
+    "/api/cart/update": {
+      "post": {
+        "operationId": "setQuantity",
+        "summary": "Says how many of a product are in the cart.",
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {
+            "type": "object",
+            "required": ["id", "quantity"],
+            "properties": {
+              "id": {"type": "string", "minLength": 1, "description": "The id of the product."},
+              "quantity": {"type": "integer", "minimum": 0, "description": "0 takes the product out, and more than 99 counts as 99."}
+            }
+          }}}
+        },
+        "responses": {
+          "200": {"$ref": "#/components/responses/CartChanged"},
+          "400": {"$ref": "#/components/responses/Invalid"},
+          "403": {"$ref": "#/components/responses/OtherSite"},
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "413": {"$ref": "#/components/responses/TooLarge"},
+          "503": {"$ref": "#/components/responses/Unavailable"}
+        }
+      }
+    },
+    "/api/cart/{id}": {
+      "delete": {
+        "operationId": "removeFromCart",
+        "summary": "Takes a product out of the cart, if it is in it.",
+        "parameters": [{"$ref": "#/components/parameters/ProductId"}],
+        "responses": {
+          "200": {"$ref": "#/components/responses/CartChanged"},
+          "400": {"$ref": "#/components/responses/Invalid"},
+          "403": {"$ref": "#/components/responses/OtherSite"},
+          "503": {"$ref": "#/components/responses/Unavailable"}
+        }
+      }
+    },
+    "/api/register": {
+      "post": {
+        "operationId": "register",
+        "summary": "Makes an account and signs the visitor in, who keeps the cart.",
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Registration"}}}
+        },
+        "responses": {
+          "201": {
+            "description": "The new customer.",
+            "headers": {"Set-Cookie": {"$ref": "#/components/headers/Cookie"}},
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/User"}}}
+          },
+          "400": {"$ref": "#/components/responses/Invalid"},
+          "403": {"$ref": "#/components/responses/OtherSite"},
+          "409": {
+            "description": "Somebody else has this user name.",
+            "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}
+          },
+          "413": {"$ref": "#/components/responses/TooLarge"},
+          "503": {"$ref": "#/components/responses/Unavailable"}
+        }
+      }
+    },
+    "/api/login": {
+      "post": {
+        "operationId": "signIn",
+        "summary": "Signs a customer in, who keeps the cart.",
+        "security": [{"password": []}],
+        "responses": {
+          "200": {
+            "description": "The customer.",
+            "headers": {"Set-Cookie": {"$ref": "#/components/headers/Cookie"}},
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/User"}}}
+          },
+          "401": {
+            "description": "The user name and the password do not match.",
+            "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}
+          },
+          "403": {"$ref": "#/components/responses/OtherSite"},
+          "503": {"$ref": "#/components/responses/Unavailable"}
+        }
+      }
+    },
+    "/api/logout": {
+      "get": {
+        "operationId": "signOutWithGet",
+        "summary": "Does the same as signOut, because the storefront sends GET.",
+        "responses": {
+          "200": {"$ref": "#/components/responses/Forgotten"},
+          "400": {
+            "description": "It came from a page of another site.",
+            "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}
+          }
+        }
+      },
+      "post": {
+        "operationId": "signOut",
+        "summary": "Signs the visitor out.",
+        "responses": {
+          "200": {"$ref": "#/components/responses/Forgotten"},
+          "403": {"$ref": "#/components/responses/OtherSite"}
+        }
+      }
+    },
+    "/api/newsletter": {
+      "post": {
+        "operationId": "subscribe",
+        "summary": "Checks an address for a newsletter that does not exist, so nobody keeps it.",
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {
+            "type": "object",
+            "required": ["email"],
+            "properties": {"email": {"type": "string", "description": "An e-mail address."}}
+          }}}
+        },
+        "responses": {
+          "202": {"description": "It is an e-mail address."},
+          "400": {"$ref": "#/components/responses/Invalid"},
+          "403": {"$ref": "#/components/responses/OtherSite"},
+          "413": {"$ref": "#/components/responses/TooLarge"}
+        }
+      }
+    },
+    "/api/profile": {
+      "get": {
+        "operationId": "getProfile",
+        "summary": "The customer who is signed in.",
+        "security": [{"visitor": []}],
+        "responses": {
+          "200": {
+            "description": "The customer.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/User"}}}
+          },
+          "401": {"$ref": "#/components/responses/SignedOut"},
+          "503": {"$ref": "#/components/responses/Unavailable"}
+        }
+      }
+    },
+    "/api/customers/{id}": {
+      "get": {
+        "operationId": "getCustomer",
+        "summary": "The profile under its id, which only the customer can see.",
+        "security": [{"visitor": []}],
+        "parameters": [
+          {"name": "id", "in": "path", "required": true, "description": "The id of the customer.", "schema": {"type": "string"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "The customer.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/User"}}}
+          },
+          "401": {"$ref": "#/components/responses/SignedOut"},
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "503": {"$ref": "#/components/responses/Unavailable"}
+        }
+      }
+    },
+    "/api/address": {
+      "get": {
+        "operationId": "getAddress",
+        "summary": "Where the visitor's orders go.",
+        "security": [{"visitor": []}],
+        "responses": {
+          "200": {
+            "description": "The address.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Address"}}}
+          },
+          "401": {"$ref": "#/components/responses/SignedOut"},
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "503": {"$ref": "#/components/responses/Unavailable"}
+        }
+      },
+      "post": {
+        "operationId": "setAddress",
+        "summary": "Stores an address in place of the old one.",
+        "security": [{"visitor": []}],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/NewAddress"}}}
+        },
+        "responses": {
+          "201": {
+            "description": "The address.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Address"}}}
+          },
+          "400": {"$ref": "#/components/responses/Invalid"},
+          "401": {"$ref": "#/components/responses/SignedOut"},
+          "403": {"$ref": "#/components/responses/OtherSite"},
+          "413": {"$ref": "#/components/responses/TooLarge"},
+          "503": {"$ref": "#/components/responses/Unavailable"}
+        }
+      }
+    },
+    "/api/addresses/{id}": {
+      "delete": {
+        "operationId": "removeAddress",
+        "summary": "Removes the address, if there is one.",
+        "security": [{"visitor": []}],
+        "parameters": [{"$ref": "#/components/parameters/OnlyOne"}],
+        "responses": {
+          "200": {"description": "There is no address any more."},
+          "401": {"$ref": "#/components/responses/SignedOut"},
+          "403": {"$ref": "#/components/responses/OtherSite"},
+          "503": {"$ref": "#/components/responses/Unavailable"}
+        }
+      }
+    },
+    "/api/card": {
+      "get": {
+        "operationId": "getCard",
+        "summary": "What is known about the visitor's card.",
+        "security": [{"visitor": []}],
+        "responses": {
+          "200": {
+            "description": "The card.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Card"}}}
+          },
+          "401": {"$ref": "#/components/responses/SignedOut"},
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "503": {"$ref": "#/components/responses/Unavailable"}
+        }
+      },
+      "post": {
+        "operationId": "setCard",
+        "summary": "Stores the last four digits of a card in place of the old one, and forgets the rest.",
+        "security": [{"visitor": []}],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/NewCard"}}}
+        },
+        "responses": {
+          "201": {
+            "description": "The card.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Card"}}}
+          },
+          "400": {"$ref": "#/components/responses/Invalid"},
+          "401": {"$ref": "#/components/responses/SignedOut"},
+          "403": {"$ref": "#/components/responses/OtherSite"},
+          "413": {"$ref": "#/components/responses/TooLarge"},
+          "503": {"$ref": "#/components/responses/Unavailable"}
+        }
+      }
+    },
+    "/api/cards/{id}": {
+      "delete": {
+        "operationId": "removeCard",
+        "summary": "Removes the card, if there is one.",
+        "security": [{"visitor": []}],
+        "parameters": [{"$ref": "#/components/parameters/OnlyOne"}],
+        "responses": {
+          "200": {"description": "There is no card any more."},
+          "401": {"$ref": "#/components/responses/SignedOut"},
+          "403": {"$ref": "#/components/responses/OtherSite"},
+          "503": {"$ref": "#/components/responses/Unavailable"}
+        }
+      }
+    },
+    "/api/orders": {
+      "get": {
+        "operationId": "listOrders",
+        "summary": "The visitor's orders, the newest first.",
+        "security": [{"visitor": []}],
+        "responses": {
+          "200": {
+            "description": "The orders, [] if there are none.",
+            "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/Order"}}}}
+          },
+          "401": {"$ref": "#/components/responses/SignedOut"},
+          "503": {"$ref": "#/components/responses/Unavailable"}
+        }
+      },
+      "post": {
+        "operationId": "placeOrder",
+        "summary": "Orders what is in the cart, or gives the order that has come out of it before.",
+        "security": [{"visitor": []}],
+        "responses": {
+          "201": {
+            "description": "The order, and a cookie with a new cart.",
+            "headers": {"Set-Cookie": {"$ref": "#/components/headers/Cookie"}},
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Order"}}}
+          },
+          "400": {
+            "description": "The address or the card is missing.",
+            "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}
+          },
+          "401": {"$ref": "#/components/responses/SignedOut"},
+          "402": {
+            "description": "The card was refused.",
+            "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}
+          },
+          "403": {"$ref": "#/components/responses/OtherSite"},
+          "404": {
+            "description": "This cart is an order of another customer.",
+            "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}
+          },
+          "409": {
+            "description": "The cart is empty, or something in it is sold out, or it was ordered with another content.",
+            "headers": {"Set-Cookie": {"$ref": "#/components/headers/CookieForNewCart"}},
+            "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}
+          },
+          "503": {"$ref": "#/components/responses/Unavailable"}
+        }
+      }
+    },
+    "/api/orders/{id}": {
+      "get": {
+        "operationId": "getOrder",
+        "summary": "One of the visitor's orders.",
+        "security": [{"visitor": []}],
+        "parameters": [
+          {"name": "id", "in": "path", "required": true, "description": "The number of the order.", "schema": {"type": "string"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "The order.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Order"}}}
+          },
+          "401": {"$ref": "#/components/responses/SignedOut"},
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "503": {"$ref": "#/components/responses/Unavailable"}
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "visitor": {"type": "apiKey", "in": "cookie", "name": "mushop", "description": "The cookie of somebody who is signed in, with the name __Host-mushop if people open the shop with https."},
+      "password": {"type": "http", "scheme": "basic", "description": "The user name and the password of a customer."}
+    },
+    "parameters": {
+      "ProductId": {"name": "id", "in": "path", "required": true, "description": "The id of the product.", "schema": {"type": "string"}},
+      "OnlyOne": {"name": "id", "in": "path", "required": true, "description": "Any text will do, because a customer has only one.", "schema": {"type": "string"}}
+    },
+    "headers": {
+      "Cookie": {
+        "description": "The signed cookie that says who the visitor is.",
+        "required": true,
+        "schema": {"type": "string", "pattern": "^(__Host-)?mushop=[^;]*; Path=/; Max-Age=[0-9]+; HttpOnly; (Secure; )?SameSite=Lax$"}
+      },
+      "CookieForNewCart": {
+        "description": "The same cookie, only if the visitor gets a new cart because there was none or it was ordered.",
+        "schema": {"type": "string", "pattern": "^(__Host-)?mushop=[^;]*; Path=/; Max-Age=[0-9]+; HttpOnly; (Secure; )?SameSite=Lax$"}
+      },
+      "Tag": {
+        "description": "A mark of the content, which a browser sends back as If-None-Match to ask whether its copy is still true.",
+        "required": true,
+        "schema": {"type": "string", "pattern": "^\"[0-9a-f]+\"$"}
+      },
+      "RetryAfter": {
+        "description": "How many seconds to wait before the next try.",
+        "required": true,
+        "schema": {"type": "string", "pattern": "^[0-9]+$"}
+      }
+    },
+    "responses": {
+      "Unchanged": {
+        "description": "The copy that the browser has is still true.",
+        "headers": {"ETag": {"$ref": "#/components/headers/Tag"}}
+      },
+      "CartChanged": {
+        "description": "It is done.",
+        "headers": {"Set-Cookie": {"$ref": "#/components/headers/CookieForNewCart"}}
+      },
+      "Forgotten": {
+        "description": "The browser has to forget the cookie, and with it the account and the cart.",
+        "headers": {"Set-Cookie": {"$ref": "#/components/headers/Cookie"}}
+      },
+      "Invalid": {
+        "description": "Something in the request is missing or wrong.",
+        "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}
+      },
+      "SignedOut": {
+        "description": "Nobody is signed in.",
+        "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}
+      },
+      "OtherSite": {
+        "description": "It came from a page of another site.",
+        "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}
+      },
+      "NotFound": {
+        "description": "It does not exist, or it belongs to somebody else.",
+        "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}
+      },
+      "TooLarge": {
+        "description": "The request has more than 64 kB.",
+        "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}
+      },
+      "Unavailable": {
+        "description": "A service behind the shop does not answer.",
+        "headers": {"Retry-After": {"$ref": "#/components/headers/RetryAfter"}},
+        "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}
+      }
+    },
+    "schemas": {
+      "Dollars": {"type": "number", "minimum": 0, "description": "US dollars, always written with two digits after the point."},
+      "Product": {
+        "type": "object",
+        "description": "Something that the shop sells.",
+        "required": ["id", "brand", "title", "description", "qty", "price", "imageUrl", "category"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "brand": {"type": "string"},
+          "title": {"type": "string", "minLength": 1},
+          "description": {"type": "string"},
+          "weight": {"type": "string", "description": "Like 4 kg, missing if nobody knows it."},
+          "product_size": {"type": "string", "description": "Like 60 x 45 cm, missing if nobody knows it."},
+          "colors": {"type": "string", "description": "Like coral, blue, missing if nobody knows them."},
+          "qty": {"type": "integer", "minimum": 0, "description": "How many there are, 0 if it is sold out."},
+          "price": {"$ref": "#/components/schemas/Dollars"},
+          "imageUrl": {"type": "array", "items": {"type": "string"}, "description": "Names for /api/catalogue/images/, the main picture first."},
+          "category": {"type": "array", "items": {"type": "string"}, "description": "The categories that it is in."}
+        }
+      },
+      "CartLine": {
+        "type": "object",
+        "description": "One product in a cart or in an order.",
+        "required": ["id", "itemId", "quantity", "unitPrice"],
+        "properties": {
+          "id": {"type": "string", "description": "The same as itemId."},
+          "itemId": {"type": "string", "description": "The id of the product."},
+          "quantity": {"type": "integer", "minimum": 1, "maximum": 99},
+          "unitPrice": {"$ref": "#/components/schemas/Dollars"}
+        }
+      },
+      "Registration": {
+        "type": "object",
+        "description": "What somebody types to get an account.",
+        "required": ["username", "password", "firstName", "lastName"],
+        "properties": {
+          "username": {"type": "string", "minLength": 1, "description": "Any name without a colon."},
+          "password": {"type": "string", "minLength": 1},
+          "firstName": {"type": "string", "minLength": 1},
+          "lastName": {"type": "string", "minLength": 1},
+          "email": {"type": "string", "description": "It can be empty, because nothing is sent to it."}
+        }
+      },
+      "User": {
+        "type": "object",
+        "description": "A customer.",
+        "required": ["id", "username", "firstName", "lastName", "email"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "username": {"type": "string"},
+          "firstName": {"type": "string"},
+          "lastName": {"type": "string"},
+          "email": {"type": "string"}
+        }
+      },
+      "NewAddress": {
+        "type": "object",
+        "description": "What somebody types as their address.",
+        "required": ["number", "street", "city", "postcode", "country"],
+        "properties": {
+          "number": {"type": ["string", "number"], "description": "The house number."},
+          "street": {"type": ["string", "number"]},
+          "city": {"type": ["string", "number"]},
+          "postcode": {"type": ["string", "number"]},
+          "country": {"type": ["string", "number"]}
+        }
+      },
+      "Address": {
+        "type": "object",
+        "description": "Where an order goes.",
+        "required": ["id", "number", "street", "city", "postcode", "country"],
+        "properties": {
+          "id": {"type": "string", "enum": ["address"], "description": "Always the same, because a customer has only one address."},
+          "number": {"type": "string", "description": "The house number."},
+          "street": {"type": "string"},
+          "city": {"type": "string"},
+          "postcode": {"type": "string"},
+          "country": {"type": "string"}
+        }
+      },
+      "NewCard": {
+        "type": "object",
+        "description": "What somebody types as their card, which should not be a real one.",
+        "required": ["longNum", "expires"],
+        "properties": {
+          "longNum": {"type": ["string", "number"], "description": "Any number, of which the last four digits are kept."},
+          "expires": {"type": ["string", "number"], "description": "Like 12/30."},
+          "ccv": {"type": ["string", "number"], "description": "The security code, which nobody reads."}
+        }
+      },
+      "Card": {
+        "type": "object",
+        "description": "What the shop knows about a card.",
+        "required": ["id", "number", "longNum", "expires"],
+        "properties": {
+          "id": {"type": "string", "enum": ["card"], "description": "Always the same, because a customer has only one card."},
+          "number": {"type": "string", "pattern": "^[0-9]{4}$", "description": "The last four digits."},
+          "longNum": {"type": "string", "pattern": "^[*]{12}[0-9]{4}$", "description": "Twelve stars and the last four digits."},
+          "expires": {"type": "string"}
+        }
+      },
+      "Order": {
+        "type": "object",
+        "description": "An order that was placed.",
+        "required": ["id", "orderDate", "total", "customer", "address", "card", "items", "shipment"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1, "description": "The number of the order."},
+          "orderDate": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{3}Z$", "description": "When it was placed, in UTC and always with milliseconds."},
+          "total": {"$ref": "#/components/schemas/Dollars"},
+          "customer": {"$ref": "#/components/schemas/User"},
+          "address": {"$ref": "#/components/schemas/Address"},
+          "card": {"$ref": "#/components/schemas/Card"},
+          "items": {"type": "array", "items": {"$ref": "#/components/schemas/CartLine"}},
+          "shipment": {
+            "type": ["object", "null"],
+            "description": "The parcel, or null while the order is being packed.",
+            "required": ["id", "name"],
+            "properties": {
+              "id": {"type": "string"},
+              "name": {"type": "string"}
+            }
+          }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "description": "Why something did not work, as problem details (RFC 9457).",
+        "required": ["title", "status", "detail", "message"],
+        "properties": {
+          "title": {"type": "string", "description": "The name of the status."},
+          "status": {"type": "integer", "description": "The status of the answer."},
+          "detail": {"type": "string", "description": "The same as message."},
+          "message": {"type": "string", "minLength": 1, "description": "A sentence for the visitor."},
+          "kind": {
+            "type": "string",
+            "enum": ["invalid", "not-found", "signed-out", "wrong-login", "name-taken", "cart-empty", "cart-closed", "sold-out", "card-refused", "unavailable"],
+            "description": "The same for a program, missing if no rule of the shop is behind the refusal."
+          },
+          "product": {"type": "string", "description": "The id of the product, if it is about one."}
+        }
+      }
+    }
+  }
+}

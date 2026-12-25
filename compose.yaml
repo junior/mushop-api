@@ -1,0 +1,55 @@
+# The whole shop: docker compose up
+# Then open http://localhost:8080. If that port is taken: PORT=9000 docker compose up
+#
+# The first start builds both images, because none is published yet. That needs
+# the internet and a few minutes. Later starts need neither. After a change to
+# the program: docker compose up --build
+name: mushop
+
+x-locked: &locked
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  shop:
+    <<: *locked
+    image: ghcr.io/junior/mushop-api:0.1.0
+    build: .
+    pull_policy: never
+    ports: ["127.0.0.1:${PORT:-8080}:8080"] # for this machine only
+    environment:
+      MUSHOP_STOREFRONT: http://storefront:8080
+      # Where people open the shop. Links for them begin with it.
+      MUSHOP_PUBLIC_URL: ${MUSHOP_PUBLIC_URL:-http://localhost:${PORT:-8080}}
+      # From your shell, or from a file .env. The first two are for the agent below.
+      MUSHOP_HELPER:
+      MUSHOP_HELPER_RUNS:
+      MUSHOP_SECRET:
+      MUSHOP_CATALOGUE:
+      MUSHOP_CART:
+      MUSHOP_CUSTOMER:
+      MUSHOP_ORDER:
+    extra_hosts: ["host.docker.internal:host-gateway"] # a service on this machine
+
+  storefront:
+    <<: *locked
+    image: ghcr.io/junior/mushop-storefront:2.4.0
+    build: https://github.com/junior/mushop-storefront.git#b808b1af20d0170c98881013af6aa7137fd74a79
+    pull_policy: never
+    tmpfs: [/tmp]
+
+  # An example of an agent that answers as the shop's helper:
+  #   MUSHOP_HELPER=http://agent:8090 docker compose --profile agent up
+  # It takes a model from MODEL_URL, MODEL_NAME and MODEL_KEY in your shell. See
+  # examples/agent.
+  agent:
+    <<: *locked
+    profiles: [agent]
+    build: {context: ., dockerfile: examples/agent/Dockerfile}
+    environment:
+      MUSHOP_MCP: http://shop:8080/api/ucp/mcp
+      MODEL_URL:
+      MODEL_NAME:
+      MODEL_KEY:
+    extra_hosts: ["host.docker.internal:host-gateway"] # a model on this machine

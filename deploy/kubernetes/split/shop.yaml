@@ -1,0 +1,27 @@
+# What is different about the shop itself. Carts, customers and orders are with
+# the parts, so there can be several copies, and somebody always answers while a
+# new version comes.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mushop-api
+spec:
+  replicas: 2
+  strategy: {type: RollingUpdate}
+  template:
+    spec:
+      containers:
+        - name: api
+          lifecycle:
+            # An old copy goes on answering until the cluster has stopped sending
+            # visitors to it.
+            preStop: {sleep: {seconds: 5}}
+          env:
+            - {name: MUSHOP_CATALOGUE, value: http://mushop-catalogue}
+            - {name: MUSHOP_CART, value: http://mushop-cart}
+            - {name: MUSHOP_CUSTOMER, value: http://mushop-customer}
+            - {name: MUSHOP_ORDER, value: http://mushop-order}
+            # It signs the cookies. One copy has to accept those of the other.
+            - name: MUSHOP_SECRET
+              valueFrom:
+                secretKeyRef: {name: mushop-secret, key: MUSHOP_SECRET}

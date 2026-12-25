@@ -1,0 +1,15 @@
+# The whole shop with sample data, on any cluster:
+#
+#   kubectl apply -k deploy/kubernetes/base
+#   kubectl -n mushop port-forward service/mushop-api 8080:80
+#
+# The images are not published yet. Build them under the names in api.yaml and
+# storefront.yaml and load them into the cluster: docs/kubernetes.md shows it
+# for kind.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: mushop
+resources:
+  - namespace.yaml
+  - api.yaml
+  - storefront.yaml

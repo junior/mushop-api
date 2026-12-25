@@ -1,0 +1,23 @@
+# The products and their pictures as ConfigMaps, for deploy/kubernetes/split.
+# If a file changes, the names of the ConfigMaps change with it, and that
+# starts the catalogue again.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+configMapGenerator:
+  - name: mushop-products
+    files:
+      - products.json
+  - name: mushop-pictures
+    files:
+      - images/POST-201.svg
+      - images/POST-202.svg
+      - images/POST-203.svg
+      - images/POST-204.svg
+      - images/TOY-101.svg
+      - images/TOY-102.svg
+      - images/TOY-103.svg
+      - images/TOY-104.svg
+      - images/TOY-105.svg
+      - images/TOY-106.svg
+      - images/TOY-107.svg
+      - images/TOY-108.svg

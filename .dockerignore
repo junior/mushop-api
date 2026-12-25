@@ -1,0 +1,8 @@
+# Only what the images are made from. Everything else stays out, above all files
+# with secrets.
+*
+!go.mod
+!*.go
+!internal
+!examples/agent
+!LICENSE

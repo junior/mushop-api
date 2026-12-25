@@ -1,0 +1,120 @@
+# What is different about each part. The rest is in part.yaml.
+#
+# The catalogue only reads, so it can have several copies. The others keep
+# everything in their memory: one copy each, and the old one goes before a new
+# one comes. What a part remembers is gone when it starts again.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mushop-catalogue
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app.kubernetes.io/name: mushop-catalogue}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: mushop-catalogue}
+    spec:
+      containers:
+        - name: part
+          lifecycle:
+            preStop: {sleep: {seconds: 5}} # as in shop.yaml
+          env:
+            - {name: MUSHOP_SERVE, value: catalogue}
+            - {name: MUSHOP_PRODUCTS, value: /products}
+          volumeMounts:
+            - {name: products, mountPath: /products/products.json, subPath: products.json}
+            - {name: pictures, mountPath: /products/images}
+      volumes:
+        - {name: products, configMap: {name: mushop-products}}
+        - {name: pictures, configMap: {name: mushop-pictures}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mushop-catalogue
+spec:
+  selector: {app.kubernetes.io/name: mushop-catalogue}
+  ports:
+    - {name: http, port: 80, targetPort: http}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mushop-cart
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app.kubernetes.io/name: mushop-cart}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: mushop-cart}
+    spec:
+      containers:
+        - name: part
+          env:
+            - {name: MUSHOP_SERVE, value: cart}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mushop-cart
+spec:
+  selector: {app.kubernetes.io/name: mushop-cart}
+  ports:
+    - {name: http, port: 80, targetPort: http}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mushop-customer
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app.kubernetes.io/name: mushop-customer}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: mushop-customer}
+    spec:
+      containers:
+        - name: part
+          env:
+            - {name: MUSHOP_SERVE, value: customer}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mushop-customer
+spec:
+  selector: {app.kubernetes.io/name: mushop-customer}
+  ports:
+    - {name: http, port: 80, targetPort: http}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mushop-order
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app.kubernetes.io/name: mushop-order}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: mushop-order}
+    spec:
+      containers:
+        - name: part
+          env:
+            - {name: MUSHOP_SERVE, value: order}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mushop-order
+spec:
+  selector: {app.kubernetes.io/name: mushop-order}
+  ports:
+    - {name: http, port: 80, targetPort: http}

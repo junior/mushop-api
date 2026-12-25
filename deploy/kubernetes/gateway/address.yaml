@@ -1,0 +1,9 @@
+# The program reads this address when it starts. The links for people and agents
+# begin with it, and if it is https, browsers send the cookie of the shop over
+# https only.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mushop-address
+data:
+  url: https://shop.example.com

@@ -1,0 +1,13 @@
+# The shop under a public address, on top of base or split. The cluster needs the
+# Gateway API and a Gateway of yours.
+#
+# Write your Gateway and your address into the two files first. Then:
+#
+#   kubectl apply -k deploy/kubernetes/gateway
+#   kubectl -n mushop rollout restart deployment/mushop-api
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: mushop
+resources:
+  - address.yaml
+  - route.yaml

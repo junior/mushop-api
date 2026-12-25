@@ -1,0 +1,134 @@
+{{define "top"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}} - MuShop</title>
+<style>{{style}}</style>
+</head>
+<body>
+<header><a href="/"><b>Mu</b>Shop</a></header>
+{{end}}
+
+{{define "bottom"}}
+<footer>{{template "demo"}}</footer>
+</body>
+</html>
+{{end}}
+
+{{/* Sentences that stand on more than one page. */}}
+{{define "demo"}}This is a demo shop. Nothing is paid and nothing is sent.{{end}}
+{{define "what"}}MuShop has everything for cats, and all of it is made up. People shop on its pages, and an AI assistant can shop here as well: it picks the things, and a person orders them.{{end}}
+{{define "careful"}}Do not use a real password, card or address.{{end}}
+{{define "kept"}}The sample parts keep things for three days, and a restart empties them.{{end}}
+{{define "alone"}}The pages of the shop come from another program, the storefront, and it is not connected.{{end}}
+{{define "mcp"}}{{.Address}}/api/ucp/mcp{{end}}
+{{define "command"}}claude mcp add --transport http mushop {{template "mcp" .}}{{end}}
+{{define "wish"}}Find a brush under 15 dollars and put together a purchase for me.{{end}}
+{{define "state"}}{{if .Silent}}service, does not answer{{else if .Service}}service, answers{{else}}sample{{end}}{{end}}
+
+{{define "cat"}}<svg class="cat" viewBox="0 0 160 106" aria-hidden="true">
+<path class="fur" d="M15 84q-3-17 5-32L17 13q0-9 8-5l31 19q24-6 48 0l31-19q8-4 8 5l-3 39q8 15 5 32zM30 82h27v13a10 10 0 0 1-10 10h-7a10 10 0 0 1-10-10zM103 82h27v13a10 10 0 0 1-10 10h-7a10 10 0 0 1-10-10z"/>
+<path class="skin" d="M28 37l-2-19 19 12zM132 37l2-19-19 12zM73 62h14l-7 7z"/>
+<path class="line" d="M80 25v14M68 27l3 10M92 27l-3 10M28 61L6 57M28 68L6 71M132 61l22-4M132 68l22 3M80 69v4M80 73q-5 5-10 1M80 73q5 5 10 1M39 97v7M48 97v7M112 97v7M121 97v7"/>
+<g class="eyes"><circle cx="55" cy="53" r="7.5"/><circle cx="105" cy="53" r="7.5"/></g>
+</svg>{{end}}
+
+{{define "start"}}{{template "top" .}}
+<main class="start">
+
+<section class="hello">
+<h1>Your assistant fills the cart. You order.</h1>
+<p class="lead">{{template "what"}}</p>
+{{if .Storefront}}<p><a class="button" href="/">Open the shop</a></p>
+{{with .Guest}}<p>To order without typing an address, sign in as the sample customer: <code>{{.Username}}</code>, password <code>{{.Password}}</code>.</p>{{end}}
+{{else}}<p>{{template "alone"}} Start both with <code>docker compose up</code>, or set <code>MUSHOP_STOREFRONT</code> to its address.</p>{{end}}
+<p class="careful">{{template "careful"}}</p>
+</section>
+
+<section class="helper">
+{{template "cat"}}
+<div class="card">
+<h2>Ask the shop's helper</h2>
+<p class="soft">{{if .Agent}}An agent behind this shop answers. It gets everything that you write here.{{else}}It is a small script and no AI, and it understands a few sentences.{{end}}</p>
+<div class="talk" tabindex="0" role="group" aria-label="The talk with the helper"><div id="talk" role="log" aria-live="polite"><p>Hello. What does your cat need?</p></div></div>
+<noscript><p>The helper needs JavaScript.</p></noscript>
+<form id="ask" hidden>
+<p class="examples"><button type="button">Find a brush under 15 dollars</button><button type="button">I take the first one</button></p>
+<label for="question">Your question</label>
+<p class="field"><input id="question" maxlength="500" autocomplete="off" required><button class="button">Ask</button></p>
+</form>
+</div>
+</section>
+
+<section class="card wide">
+<h2>Let your own assistant shop here</h2>
+<ol class="steps">
+<li><h3>Connect it</h3> Any assistant that speaks MCP will do. The address is <code>{{template "mcp" .}}</code> and in a terminal, for example: <code>{{template "command" .}}</code></li>
+<li><h3>Say what you want</h3> For example: <code>{{template "wish"}}</code></li>
+<li><h3>Open its link</h3> You see what it picked. One click puts it into your cart, and there you order.</li>
+</ol>
+<p class="soft">An assistant on the web needs a public address. Whoever runs the shop sets it as <code>MUSHOP_PUBLIC_URL</code>.</p>
+</section>
+
+<section class="card wide">
+<h2>Behind the shop</h2>
+<ul class="parts">{{range .Parts}}
+<li><div><h3>{{.Name}}</h3> <span class="soft">{{.Does}}</span></div> <em class="{{if .Silent}}bad{{else if .Service}}good{{else}}note{{end}}">{{template "state" .}}</em></li>{{end}}
+</ul>
+<p class="soft">Each part is a sample or a service of its own. {{template "kept"}}</p>
+</section>
+
+</main>
+<script type="module">{{script}}</script>
+{{template "bottom"}}{{end}}
+
+{{define "plain"}}{{.Title}}
+
+{{template "what"}}
+{{template "demo"}}
+{{template "careful"}}
+
+{{if .Storefront}}The shop:          {{.Address}}/
+{{with .Guest}}Sample customer:   {{.Username}}, password {{.Password}}
+{{end}}{{else}}{{template "alone"}}
+Start both with "docker compose up", or set MUSHOP_STOREFRONT to its address.
+{{end}}
+For an assistant:  {{template "mcp" .}}
+For example:       {{template "command" .}}
+Then ask it:       {{template "wish"}}
+
+{{range .Parts}}{{printf "%-10s" .Name}} {{template "state" .}}
+{{end}}
+{{template "kept"}}
+{{end}}
+
+{{define "list"}}{{template "top" .}}
+<main class="list">
+{{template "cat"}}
+<section class="card">
+{{with .Alert}}<p class="alert" role="alert">{{.}}</p>
+{{end}}<h1>{{.Title}}</h1>
+<p class="lead">{{.Text}}</p>
+{{with .Items}}<ul class="items">{{range .}}
+<li{{if .Gone}} class="gone"{{end}}>{{with picture .Product}}<img src="{{.}}" alt="" width="72" height="72">{{else}}<i></i>{{end}}
+<div><b>{{.Product.Title}}</b> <span class="soft">{{.Quantity}} x {{.Product.Price.Dollars}}</span>{{if not .Product.Stock}} <em class="bad">sold out</em>{{else if le .Product.Stock .Quantity}} <em class="note">only {{.Product.Stock}} left</em>{{end}}</div>
+{{if not .Gone}}<span class="price">{{.Total.Dollars}}</span>{{end}}</li>{{end}}
+</ul>{{end}}
+{{with .Offer}}<form method="post">
+<dl>
+{{with .Mine.Items}}<div><dt>Already in your cart <span class="soft">{{range $i, $item := .}}{{if $i}}, {{end}}{{.Quantity}} x <bdi>{{.Product.Title}}</bdi>{{end}}</span></dt><dd>{{$.Offer.Mine.Sums.Subtotal.Dollars}}</dd></div>
+<div><dt>This adds</dt><dd>{{$.Offer.Adds.Dollars}}</dd></div>{{else}}<div><dt>Products</dt><dd>{{.Adds.Dollars}}</dd></div>{{end}}
+<div><dt>Shipping</dt><dd>{{.Sums.Shipping.Dollars}}</dd></div>
+<div class="total"><dt>{{if .Mine.Items}}Together{{else}}Total{{end}}</dt><dd>{{.Sums.Total.Dollars}}</dd></div>
+</dl>
+<p class="soft">An assistant put this list together. It can see when you put it into your cart and when you order it, with the order number, and nothing else.</p>
+<input type="hidden" name="version" value="{{.Version}}">
+<button class="button">{{if .Rest}}Put the rest into my cart{{else}}Put this into my cart{{end}}</button>
+{{if .Guest}}<button class="button second" name="as" value="guest">Take this and use the sample customer</button>
+<p class="soft hint">The sample customer has an address and a card already.</p>{{end}}
+</form>
+{{else}}<p><a class="button" href="{{.Link}}">{{.Label}}</a></p>{{end}}
+</section>
+</main>
+{{template "bottom"}}{{end}}

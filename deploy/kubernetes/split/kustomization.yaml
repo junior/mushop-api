@@ -1,0 +1,22 @@
+# The same shop, but catalogue, cart, customer and order are services of their
+# own. The program itself plays them here. To use one of yours, write its address
+# into shop.yaml and take the example out of parts.yaml.
+#
+# The copies of the shop need a common secret, which has no place in a file. With
+# base in the cluster:
+#
+#   kubectl -n mushop create secret generic mushop-secret \
+#     --from-literal=MUSHOP_SECRET="$(openssl rand -hex 32)"
+#   kubectl apply -k deploy/kubernetes/split
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: mushop
+resources:
+  - ../base
+  - parts.yaml
+  - network.yaml
+  - ../../../examples/catalogue # other products, so that you see who answers
+patches:
+  - path: shop.yaml
+  - path: part.yaml # what all four have in common
+    target: {kind: Deployment, name: mushop-(catalogue|cart|customer|order)}

@@ -1,0 +1,45 @@
+# The pages. This web server only reads files, so it can have more copies.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mushop-storefront
+spec:
+  selector:
+    matchLabels: {app.kubernetes.io/name: mushop-storefront}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: mushop-storefront}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: storefront
+          image: ghcr.io/junior/mushop-storefront:2.4.0
+          ports:
+            - {name: http, containerPort: 8080}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {memory: 64Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: tmp, emptyDir: {}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mushop-storefront
+spec:
+  selector: {app.kubernetes.io/name: mushop-storefront}
+  ports:
+    - {name: http, port: 80, targetPort: http}

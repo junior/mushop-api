@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mushop-api
+spec:
+  # Carts, customers and orders are in the memory of the program. Two copies
+  # would be two shops, so there is one, and the old one goes before a new one
+  # comes.
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app.kubernetes.io/name: mushop-api}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: mushop-api}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: api
+          image: ghcr.io/junior/mushop-api:0.1.0
+          env:
+            - {name: MUSHOP_STOREFRONT, value: http://mushop-storefront}
+            # Below the limit for memory, so that Go tidies up in time. When everything
+            # is full, the program needs about 150 MB, and the rest is for many large
+            # requests at once.
+            - {name: GOMEMLIMIT, value: 400MiB}
+            # Where people open the shop. The folder gateway says it. Without it
+            # the shop makes links for localhost only.
+            - name: MUSHOP_PUBLIC_URL
+              valueFrom:
+                configMapKeyRef: {name: mushop-address, key: url, optional: true}
+          ports:
+            - {name: http, containerPort: 8080}
+            - {name: ops, containerPort: 8081} # health and metrics, not in the Service
+          readinessProbe:
+            httpGet: {path: /readyz, port: ops}
+          livenessProbe:
+            httpGet: {path: /healthz, port: ops}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            # No limit for the processor: checking a password is hard work on
+            # purpose. With a tenth of a core it takes more than a second, and
+            # when a few people sign in at once, some are turned away.
+            limits: {memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mushop-api
+spec:
+  selector: {app.kubernetes.io/name: mushop-api}
+  ports:
+    - {name: http, port: 80, targetPort: http}

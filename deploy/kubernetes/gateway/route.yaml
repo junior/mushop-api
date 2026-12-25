@@ -1,0 +1,21 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mushop
+spec:
+  # Your Gateway. Its listener has to allow routes from the namespace mushop.
+  parentRefs:
+    - {name: my-gateway, namespace: my-gateway-namespace}
+  hostnames: [shop.example.com]
+  rules:
+    # The answer of the helper comes piece by piece and can take two minutes. The
+    # program itself ends it then. 0s keeps the gateway from doing so earlier. If
+    # yours does not know this field, leave the rule out.
+    - matches:
+        - path: {type: Exact, value: /api/helper}
+      timeouts: {request: 0s}
+      backendRefs:
+        - {name: mushop-api, port: 80}
+    # The program passes on what belongs to the pages, without the cookie.
+    - backendRefs:
+        - {name: mushop-api, port: 80}
