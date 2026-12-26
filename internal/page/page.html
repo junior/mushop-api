@@ -46,11 +46,11 @@
 <p class="careful">{{template "careful"}}</p>
 </section>
 
-<section class="helper" id="helper">
+{{if .Helper}}<section class="helper">
 {{template "cat"}}
 <div class="card">
 <h2>Ask the shop's helper</h2>
-<p class="soft">{{if .Agent}}An agent behind this shop answers. It gets everything that you write here.{{else}}It is a small script and no AI, and it understands a few sentences.{{end}}</p>
+<p class="soft">{{if eq .Chat "agent"}}An AI agent answers here, and it can be wrong. It gets everything that you write here. Do not write a password, a card number or an address.{{else}}It is no AI, only a few rules, and it understands simple sentences.{{end}}</p>
 <div class="talk" tabindex="0" role="group" aria-label="The talk with the helper"><div id="talk" role="log" aria-live="polite"><p>Hello. What does your cat need?</p></div></div>
 <noscript><p>The helper needs JavaScript.</p></noscript>
 <form id="ask" hidden>
@@ -59,7 +59,7 @@
 <p class="field"><input id="question" maxlength="500" autocomplete="off" required><button class="button">Ask</button></p>
 </form>
 </div>
-</section>
+</section>{{end}}
 
 <section class="card wide">
 <h2>Let your own assistant shop here</h2>
@@ -80,7 +80,7 @@
 </section>
 
 </main>
-<script type="module">{{script}}</script>
+{{if .Helper}}<script type="module">{{script}}</script>{{end}}
 {{template "bottom"}}{{end}}
 
 {{define "plain"}}{{.Title}}

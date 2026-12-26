@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/junior/mushop-api/internal/shop"
+	"github.com/junior/mushop-api/internal/web"
 )
 
 // part is one of the four parts of the shop, and who answers for it.
@@ -21,13 +22,17 @@ type part struct {
 // start shows the start page. A program that does not ask for HTML, like curl,
 // gets the same as text.
 func (p *Pages) start(w http.ResponseWriter, r *http.Request) error {
-	address, _ := p.Address.Of(r)
+	address, known := p.Address.Of(r)
 	data := struct {
 		*Pages
 		Title, Address string
 		Parts          []part
-	}{p, "A demo shop for cats", address, p.state(r.Context())}
+		Helper         bool
+	}{p, "A demo shop for cats", address, p.state(r.Context()), known && p.Chat != ""} // at any other address it would refuse every question
 	if strings.Contains(r.Header.Get("Accept"), "text/html") {
+		if !known && p.Chat != "" {
+			web.NoChat(r, address)
+		}
 		return show(w, http.StatusOK, "start", data)
 	}
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")

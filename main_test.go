@@ -28,8 +28,8 @@ func TestMain(m *testing.M) {
 	m.Run()
 }
 
-// open starts a program with some settings.
-func open(t *testing.T, settings map[string]string) *httptest.Server {
+// newShop makes a program with some settings, and open starts it.
+func newShop(t *testing.T, settings map[string]string) http.Handler {
 	t.Helper()
 	c, err := config.Read(func(name string) string { return settings[name] })
 	if err != nil {
@@ -39,7 +39,12 @@ func open(t *testing.T, settings map[string]string) *httptest.Server {
 	if err != nil {
 		t.Fatal(err)
 	}
-	server := httptest.NewServer(h)
+	return h
+}
+
+func open(t *testing.T, settings map[string]string) *httptest.Server {
+	t.Helper()
+	server := httptest.NewServer(newShop(t, settings))
 	t.Cleanup(server.Close)
 	return server
 }
@@ -228,8 +233,9 @@ func TestTheStartPageSaysWhatIsConnected(t *testing.T) {
 		{nil, "docker compose up", "coolcat"},
 		{map[string]string{"MUSHOP_STOREFRONT": away}, "coolcat", "docker compose up"},
 		{map[string]string{"MUSHOP_STOREFRONT": away, "MUSHOP_CUSTOMER": away}, "Open the shop", "coolcat"},
-		{nil, "no AI", "An agent behind this shop"},
-		{map[string]string{"MUSHOP_HELPER": away}, "An agent behind this shop", "no AI"},
+		{nil, "no AI", "An AI agent answers here"},
+		{map[string]string{"MUSHOP_HELPER": away}, "An AI agent answers here", "no AI"},
+		{map[string]string{"MUSHOP_HELPER": "none"}, "Let your own assistant shop here", "Ask the shop's helper"},
 	} {
 		p := newPerson(t, open(t, c.settings).URL)
 		if got := p.expect(200, "GET", "/api/", "", "Accept", html); !strings.Contains(got, c.has) || strings.Contains(got, c.lacks) {
@@ -238,17 +244,36 @@ func TestTheStartPageSaysWhatIsConnected(t *testing.T) {
 	}
 }
 
-func TestThePagesKnowTheHelperAndTheSampleCustomer(t *testing.T) {
-	for customers, want := range map[string]string{
-		"":                   `{"helper":"/api/#helper","guest":{"username":"coolcat","password":"coolcat"}}`,
-		"http://127.0.0.1:1": `{"helper":"/api/#helper"}`,
+func TestThePagesKnowWhoAnswersAndTheSampleCustomer(t *testing.T) {
+	const away, guest = "http://127.0.0.1:1", `"guest":{"username":"coolcat","password":"coolcat"}`
+	for _, c := range []struct {
+		settings   map[string]string
+		host, want string
+	}{
+		{nil, "localhost:8080", `{"chat":"rules",` + guest + `}`},
+		{map[string]string{"MUSHOP_CUSTOMER": away}, "localhost:8080", `{"chat":"rules"}`},
+		{map[string]string{"MUSHOP_HELPER": away}, "localhost:8080", `{"chat":"agent",` + guest + `}`},
+		{map[string]string{"MUSHOP_HELPER": "none"}, "localhost:8080", `{` + guest + `}`},
+		{map[string]string{"MUSHOP_HELPER": away, "MUSHOP_HELPER_RUNS": "0"}, "localhost:8080", `{` + guest + `}`},
+		{map[string]string{"MUSHOP_HELPER_RUNS": "0"}, "localhost:8080", `{"chat":"rules",` + guest + `}`}, // it is for an agent
+		// The helper answers only the shop's own pages. Nobody has said that these are its pages.
+		{nil, "shop.test", `{` + guest + `}`},
+		{map[string]string{"MUSHOP_PUBLIC_URL": "http://shop.test"}, "shop.test", `{"chat":"rules",` + guest + `}`},
+		{map[string]string{"MUSHOP_PUBLIC_URL": "http://shop.test"}, "other.test", `{` + guest + `}`},
 	} {
-		p := newPerson(t, open(t, map[string]string{"MUSHOP_CUSTOMER": customers}).URL)
-		if got := p.expect(200, "GET", "/api/config", ""); got != want {
-			t.Errorf("with customers from %q the pages are told %s", customers, got)
+		shop, w := newShop(t, c.settings), httptest.NewRecorder()
+		settings := httptest.NewRequest("GET", "http://"+c.host+"/api/config", nil)
+		settings.Header.Set("Referer", "http://"+c.host+"/about.html")
+		shop.ServeHTTP(w, settings)
+		if got := w.Body.String(); w.Code != 200 || got != c.want {
+			t.Errorf("with %v at %s the pages are told %d %s", c.settings, c.host, w.Code, got)
 		}
-		if got := p.expect(200, "GET", "/api/", "", "Accept", html); strings.Count(got, ` id="helper"`) != 1 {
-			t.Error("the helper is not where the pages look for it")
+		question := httptest.NewRequest("POST", "http://"+c.host+"/api/helper", strings.NewReader("{}"))
+		question.Header.Set("Origin", "http://"+c.host)
+		w = httptest.NewRecorder()
+		shop.ServeHTTP(w, question)
+		if heard := w.Code != 403 && w.Code != 404; heard != strings.Contains(c.want, "chat") {
+			t.Errorf("with %v at %s the helper says %d %s", c.settings, c.host, w.Code, w.Body)
 		}
 	}
 }
@@ -385,6 +410,22 @@ func TestOtherProducts(t *testing.T) {
 	}
 }
 
+// A part of the shop has no pages and no helper, so its log speaks of none.
+func TestAPartStartsAndStops(t *testing.T) {
+	var log bytes.Buffer
+	defer slog.SetDefault(slog.Default())
+	slog.SetDefault(slog.New(slog.NewJSONHandler(&log, nil)))
+	ctx, stop := context.WithCancel(t.Context())
+	stop()
+	settings := map[string]string{"MUSHOP_LISTEN": "127.0.0.1:0", "MUSHOP_OPS_LISTEN": "127.0.0.1:0", "MUSHOP_SERVE": "catalogue"}
+	if err := run(ctx, func(name string) string { return settings[name] }); err != nil {
+		t.Fatal(err)
+	}
+	if line, _, _ := strings.Cut(log.String(), "\n"); !strings.Contains(line, `"serves":"catalogue"`) || regexp.MustCompile("public|helper").MatchString(line) {
+		t.Errorf("the log says %s", line)
+	}
+}
+
 func TestItStartsAndStops(t *testing.T) {
 	read, write := io.Pipe()
 	defer slog.SetDefault(slog.Default())
@@ -407,9 +448,12 @@ func TestItStartsAndStops(t *testing.T) {
 		t.Fatal(err)
 	}
 	go io.Copy(io.Discard, log)
-	var at struct{ Address, Health string }
+	var at struct{ Address, Health, Public, Helper string }
 	if err := json.Unmarshal([]byte(line), &at, json.MatchCaseInsensitiveNames(true)); err != nil {
 		t.Fatal(err)
+	}
+	if at.Public != "only localhost" || at.Helper != "rules" {
+		t.Errorf("the log says %s", line)
 	}
 	p := newPerson(t, "http://"+at.Health)
 	for _, path := range []string{"/healthz", "/readyz", "/metrics"} {

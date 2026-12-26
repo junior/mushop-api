@@ -87,6 +87,44 @@ func TestOnlyPagesOfTheShopAreAKnownOrigin(t *testing.T) {
 			t.Errorf("a page from %q: %d %s", origin, got.Code, got.Body)
 		}
 	}
+	log := logged(t)
+	ask(web.Address{}.KnownOrigin(fine), "POST /", "", "Origin", "http://192.168.1.5:8080")
+	contains(t, log.String(), "MUSHOP_PUBLIC_URL", "http://192.168.1.5:8080")
+}
+
+// A page asks for the settings before its visitor asks the helper. What it is
+// told then has to hold for the question, too.
+func TestAPageThatIsKnownCanAsk(t *testing.T) {
+	for _, set := range []*url.URL{nil, public} {
+		for _, page := range []string{"https://shop.example.com", "http://localhost:3000", "http://192.168.1.5:8080", "https://example.org"} {
+			r := httptest.NewRequest("GET", "http://shop:8080/", nil)
+			r.Header.Set("Referer", page+"/cart.html?a=b")
+			log := logged(t)
+			answered := ask(web.Address{Set: set}.KnownOrigin(fine), "POST /", "", "Origin", page).Code == 200
+			if known := (web.Address{Set: set}).KnownPage(r); known != answered {
+				t.Errorf("with %v the page %s is known: %t, and it gets an answer: %t", set, page, known, answered)
+			}
+			if !answered { // whoever runs the shop can see why it has no chat, but not what somebody has read there
+				contains(t, log.String(), "MUSHOP_PUBLIC_URL", `"page":"`+page+`"`, "has no chat")
+			}
+		}
+	}
+	for _, page := range []string{"%", "about:blank", "null", "/cart.html"} { // KnownOrigin refuses these as well
+		r := httptest.NewRequest("GET", "https://shop.example.com/", nil)
+		r.Header.Set("Referer", page)
+		if (web.Address{Set: public}).KnownPage(r) {
+			t.Errorf("the page %q is known", page)
+		}
+	}
+	for _, c := range []struct { // without a Referer, the address of the request has to do
+		set  *url.URL
+		host string
+		want bool
+	}{{public, "shop:8080", true}, {nil, "localhost:8080", true}, {nil, "shop:8080", false}} {
+		if got := (web.Address{Set: c.set}).KnownPage(&http.Request{Host: c.host}); got != c.want {
+			t.Errorf("a page at %s with %v is known: %t", c.host, c.set, got)
+		}
+	}
 }
 
 func TestAddressForLinks(t *testing.T) {

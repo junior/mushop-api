@@ -59,7 +59,8 @@ func open(t *testing.T) *browser {
 		t.Fatal(err)
 	}
 	s, mux := sample.New(), http.NewServeMux()
-	web.Mount(mux, "/api/", (&storefront.Door{Shop: s, Visitors: web.NewVisitors([]byte("secret"), false)}).Routes())
+	door := &storefront.Door{Shop: s, Visitors: web.NewVisitors([]byte("secret"), false), Address: web.Address{Set: address}, Guest: &sample.Guest, Chat: "agent"}
+	web.Mount(mux, "/api/", door.Routes())
 	server := httptest.NewTestServer(t, web.Observed(web.NewMetrics(), web.Own(web.SameSite(nil, mux))))
 	return (&browser{T: t, Shop: s, Client: *server.Client(), file: file}).stranger()
 }

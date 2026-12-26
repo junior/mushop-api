@@ -29,7 +29,7 @@ type Pages struct {
 	Guest      *shop.Login // the sample customer, nil if a service knows the customers
 	Services   []string    // the parts that a service answers
 	Storefront bool        // whether the pages of the storefront are there
-	Agent      bool        // whether a real agent answers as the helper
+	Chat       string      // who answers as the helper: "rules", "agent", or "" for nobody
 
 	mu    sync.Mutex // held while the services are asked
 	parts []part     // what they said

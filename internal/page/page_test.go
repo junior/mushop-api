@@ -49,7 +49,7 @@ func newShop() (*Pages, *catalogue) {
 	}}
 	s := sample.New()
 	s.Catalogue = goods
-	return &Pages{Shop: s, Visitors: web.NewVisitors([]byte("a secret for the tests"), false), Guest: &sample.Guest, Storefront: true}, goods
+	return &Pages{Shop: s, Visitors: web.NewVisitors([]byte("a secret for the tests"), false), Guest: &sample.Guest, Storefront: true, Chat: "rules"}, goods
 }
 
 // newList fills a list like an agent does, and returns the address of its page.
@@ -518,16 +518,40 @@ func TestWithoutAStorefrontTheButtonStillWorks(t *testing.T) {
 func TestTheStartPage(t *testing.T) {
 	p, _ := newShop()
 	who := visit(t, p, "/api/")
-	who.sees("Do not use a real password, card or address.", "Open the shop", "coolcat", "It is a small script and no AI",
+	who.sees("Do not use a real password, card or address.", "Open the shop", "coolcat", "It is no AI, only a few rules,",
 		"claude mcp add --transport http mushop http://localhost:8080/api/ucp/mcp", "three days", "order payment and delivery sample")
 	if found := regexp.MustCompile(`innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval`).FindString(script); found != "" {
 		t.Errorf("the script uses %s", found)
 	}
-	p.Guest, p.Agent, p.Address.Set = nil, true, &url.URL{Scheme: "https", Host: "mushop.example.com"}
+	p.Guest, p.Chat, p.Address.Set = nil, "agent", &url.URL{Scheme: "https", Host: "mushop.example.com"}
 	who.open("/api/")
-	who.sees("An agent behind this shop answers.", "https://mushop.example.com/api/ucp/mcp")
+	who.sees("An AI agent answers here, and it can be wrong.", "https://mushop.example.com/api/ucp/mcp")
 	if strings.Contains(who.text(), "coolcat") {
 		t.Error("the page names a sample customer, but there is none")
+	}
+}
+
+func TestTheStartPageHasAHelperOnlyWhereItAnswers(t *testing.T) {
+	var log strings.Builder
+	defer slog.SetDefault(slog.Default())
+	slog.SetDefault(slog.New(slog.NewTextHandler(&log, nil)))
+	p, _ := newShop()
+	for _, c := range []struct {
+		chat, host string
+		want       bool
+	}{{"rules", "localhost:8080", true}, {"", "localhost:8080", false}, {"rules", "192.168.1.5:8080", false}} {
+		p.Chat = c.chat
+		r := httptest.NewRequest("GET", "http://"+c.host+"/api/", nil)
+		r.Header.Set("Accept", "text/html")
+		body := answer(p, r).Body.String()
+		for _, part := range []string{"Ask the shop's helper", "<script"} {
+			if strings.Contains(body, part) != c.want {
+				t.Errorf("with %q at %s the page has %s: %t", c.chat, c.host, part, !c.want)
+			}
+		}
+	}
+	if got := log.String(); strings.Count(got, "has no chat") != 1 || !strings.Contains(got, "page=http://192.168.1.5:8080") {
+		t.Errorf("the log says %q", got)
 	}
 }
 

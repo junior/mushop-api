@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 // Parts are the parts of the shop that a service can answer.
@@ -24,7 +25,8 @@ type Config struct {
 	Services   map[string]*url.URL // the parts that a service answers
 	Products   string              // a folder with other sample products, empty for our own
 	Helper     *url.URL            // the agent behind the shop's helper, nil for the scripted one
-	HelperRuns int                 // how many questions a day it gets
+	NoHelper   bool                // whether the shop has no helper at all
+	HelperRuns int                 // how many questions a day the agent gets
 	Serve      string              // "shop", or the one part that this copy plays
 }
 
@@ -50,7 +52,8 @@ func Read(env func(string) string) (Config, error) {
 		}
 		u, err := url.Parse(value)
 		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
-			complain(name, "must be an address like http://name:8080, without a user, a query or a fragment")
+			other := map[string]string{"MUSHOP_HELPER": "none, sample, or "}[name]
+			complain(name, "must be %san address like http://name:8080, without a user, a query or a fragment", other)
 			return nil
 		}
 		// As a browser writes it, because the shop compares the two.
@@ -61,17 +64,22 @@ func Read(env func(string) string) (Config, error) {
 	if c.PublicURL = address("MUSHOP_PUBLIC_URL"); c.PublicURL != nil && c.PublicURL.Path != "" {
 		complain("MUSHOP_PUBLIC_URL", "must not have a path: the shop has to be at the top of its address")
 	}
+	if c.PublicURL != nil && strings.ContainsFunc(c.PublicURL.Host, func(r rune) bool { return r > unicode.MaxASCII }) {
+		complain("MUSHOP_PUBLIC_URL", "must have the name of the shop as browsers send it, with xn-- in it")
+	}
 	c.Storefront = address("MUSHOP_STOREFRONT")
 	for _, part := range Parts {
 		if u := address("MUSHOP_" + strings.ToUpper(part)); u != nil {
 			c.Services[part] = u
 		}
 	}
-	c.Helper = address("MUSHOP_HELPER")
+	if c.NoHelper = env("MUSHOP_HELPER") == "none"; !c.NoHelper {
+		c.Helper = address("MUSHOP_HELPER")
+	}
 	if s := env("MUSHOP_HELPER_RUNS"); s != "" {
 		n, err := strconv.Atoi(s)
 		if err != nil || n < 0 {
-			complain("MUSHOP_HELPER_RUNS", "must be a number: how many questions a day the helper answers")
+			complain("MUSHOP_HELPER_RUNS", "must be a whole number from 0 on: how many questions a day the agent gets")
 		}
 		c.HelperRuns = n
 	}
