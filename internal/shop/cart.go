@@ -15,7 +15,7 @@ const (
 
 // Shipping costs the same for every order and is free for very large ones.
 const (
-	shippingCost     Cents = 4_99
+	ShippingCost     Cents = 4_99
 	freeShippingFrom Cents = 10_000_00
 )
 
@@ -163,7 +163,7 @@ func sum(items []Item) Sums {
 		t.Subtotal += i.Total
 	}
 	if t.Subtotal > 0 && t.Subtotal < freeShippingFrom {
-		t.Shipping = shippingCost
+		t.Shipping = ShippingCost
 	}
 	t.Total = t.Subtotal + t.Shipping
 	return t
