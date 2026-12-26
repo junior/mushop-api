@@ -393,7 +393,7 @@ func TestTooManyLists(t *testing.T) {
 func TestACatalogueThatIsDown(t *testing.T) {
 	r, w := httptest.NewRequest("POST", "/api/helper", strings.NewReader(strings.Replace(hello, "Hello", "a brush", 1))), httptest.NewRecorder()
 	Scripted(&stub{down: true}, web.Address{}).ServeHTTP(w, r)
-	if w.Code != 503 || !strings.Contains(w.Body.String(), "The catalogue does not answer.") {
+	if w.Code != 503 || !strings.Contains(w.Body.String(), "The catalog does not answer.") {
 		t.Errorf("got %d %s", w.Code, w.Body)
 	}
 }
@@ -419,7 +419,7 @@ type stub struct {
 
 func (s *stub) Search(ctx context.Context, q shop.Query) (shop.Page, error) {
 	if s.down {
-		return shop.Page{}, &shop.Problem{Kind: shop.Unavailable, Message: "The catalogue does not answer. Try again in a moment."}
+		return shop.Page{}, &shop.Problem{Kind: shop.Unavailable, Message: "The catalog does not answer. Try again in a moment."}
 	}
 	return s.Shop.Search(ctx, q)
 }

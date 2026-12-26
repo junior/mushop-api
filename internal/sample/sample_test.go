@@ -15,7 +15,7 @@ import (
 	"github.com/junior/mushop-api/internal/shop"
 )
 
-// The storefront has these names in its menus.
+// The storefront shows these in its departments.
 var categories = []string{
 	"Auto Feeders", "Bowls", "Brushes", "Cleaning Supplies", "Deodorizers", "Dry Food", "Food Pouches", "Grooming Tools",
 	"Limited Diet", "Litter Accessories", "Litter Boxes", "Placemats", "Shampoos and Conditioners", "Storage", "Wet Food",

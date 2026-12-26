@@ -41,7 +41,7 @@ func (s *Orders) Place(_ context.Context, n shop.NewOrder) (shop.Order, error) {
 		return shop.Order{}, &shop.Problem{Kind: shop.CartClosed, Message: "This cart was already ordered. You find it under your orders."}
 	}
 	if n.Customer.Card == nil || n.Customer.Card.LastFour == refusedCard {
-		return shop.Order{}, &shop.Problem{Kind: shop.CardRefused, Message: "This card was refused. Try another made-up number."}
+		return shop.Order{}, &shop.Problem{Kind: shop.CardRefused, Message: "This card was refused. Try another one."}
 	}
 	text := rand.Text()
 	// An order shows the name and the price of a product. The other texts can be

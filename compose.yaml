@@ -34,8 +34,8 @@ services:
 
   storefront:
     <<: *locked
-    image: ghcr.io/junior/mushop-storefront:2.4.0
-    build: https://github.com/junior/mushop-storefront.git#b808b1af20d0170c98881013af6aa7137fd74a79
+    image: ghcr.io/junior/mushop-storefront:3.0.0
+    build: https://github.com/junior/mushop-storefront.git#6f5910c6e24a328570924d61200211b8a8a25580
     pull_policy: never
     tmpfs: [/tmp]
 

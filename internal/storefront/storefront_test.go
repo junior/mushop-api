@@ -435,8 +435,7 @@ func TestSomebodyWhoComesEveryDayKeepsTheCart(t *testing.T) {
 	})
 }
 
-// The pages cut a date at the full stop, show amounts as they come, and count
-// what is in a list.
+// The pages read a date as JavaScript writes it, and count what is in a list.
 func TestAnswersHaveTheFormThatThePagesNeed(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) { // here it is midnight, without a fraction of a second
 		b := open(t)

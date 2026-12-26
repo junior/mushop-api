@@ -4,7 +4,7 @@
 
 The first version.
 
-- A whole demo shop with sample data behind the MuShop storefront 2.4.0: 30 products with drawings,
+- A whole demo shop with sample data behind the MuShop storefront 3.0.0: 30 products with drawings,
   carts, sign-in, a ready-made sample customer, and orders.
 - Catalogue, cart, customer and order can each be a service instead. The program can also play each of
   them itself.

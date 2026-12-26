@@ -327,7 +327,7 @@
           "description": {"type": "string"},
           "price": {"$ref": "#/components/schemas/Cents"},
           "stock": {"type": "integer", "minimum": 0, "description": "How many there are, 0 if it is sold out."},
-          "categories": {"type": "array", "items": {"type": "string"}, "description": "Names without a comma, because the pages put commas between them."},
+          "categories": {"type": "array", "items": {"type": "string"}, "description": "Names without a comma, because a call can ask for several with commas between them."},
           "images": {"type": "array", "items": {"$ref": "#/components/schemas/Picture"}, "description": "The first one is the main picture."},
           "weight": {"type": "string", "description": "Like 4 kg."},
           "size": {"type": "string", "description": "Like 60 x 45 cm."},

@@ -28,9 +28,8 @@ that it asks for things that nobody has: the cart `p_status`, the customer `c_st
 
 For other products alone you need no service: `MUSHOP_PRODUCTS` takes a folder like
 [examples/catalogue](../examples/catalogue). Its `products.json` is a list of `Product` from
-[the OpenAPI file](../api/services.openapi.json), and the pictures are in `images`. The menu of the
-storefront has fixed categories, the ones in this example. A product in any other is not in the menu, but
-the search finds it.
+[the OpenAPI file](../api/services.openapi.json), and the pictures are in `images`. The storefront knows
+the categories in this example and shows them in four departments. All others are under "More".
 
 If a service keeps the carts, the customers or the orders, set `MUSHOP_SECRET` too, to at least 32
 characters. Without it, people do not find them again after a restart of the shop.
@@ -92,7 +91,7 @@ shop reads the cart again and repeats what it wanted to do. Otherwise store all 
 and make up a version that no cart has had before. Compare and store in one step, or one of two
 changes at the same moment is lost.
 
-**A cart need not be kept for ever.** One with `until` can go after that time. The shop looks at it too.
+**A cart need not be kept forever.** One with `until` can go after that time. The shop looks at it too.
 How long to keep any other is up to you. The sample keeps it for three days after its last use.
 
 **A cart becomes one order.** The shop sends an order again when the answer got lost, maybe while the

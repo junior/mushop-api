@@ -227,7 +227,7 @@ func refusal(what string, status int, data []byte) error {
 var errTooLarge = errors.New("the answer is too large")
 
 // names are the parts in words for people.
-var names = map[string]string{"catalogue": "The catalogue", "cart": "The cart", "customer": "The customer desk", "order": "The order desk"}
+var names = map[string]string{"catalogue": "The catalog", "cart": "The cart", "customer": "The customer desk", "order": "The order desk"}
 
 // report counts a call and makes a problem of the shop out of what went wrong.
 func (r *remote) report(ctx context.Context, c call, err error) error {
@@ -238,7 +238,7 @@ func (r *remote) report(ctx context.Context, c call, err error) error {
 		case !ok:
 			p = &shop.Problem{Kind: shop.Unavailable, Message: names[r.part] + " does not answer. Try again in a moment.", Cause: err}
 		case r.part == "customer" && p.Kind == shop.NotFound:
-			p = &shop.Problem{Kind: shop.SignedOut, Message: "Sign in again. The shop does not know you any more."}
+			p = &shop.Problem{Kind: shop.SignedOut, Message: "Sign in again. The shop does not know you anymore."}
 		}
 		if p.Cause != nil {
 			p.Cause = fmt.Errorf("%s: %s: %w", r.part, c.what, p.Cause)

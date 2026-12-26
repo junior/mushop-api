@@ -260,7 +260,7 @@ func TestNumbersCanBeChangedWhileTheCatalogueIsDown(t *testing.T) {
 	must(t, s.AddToCart(t.Context(), cart, bowl, 1))
 	works := s.Catalogue
 	s.Catalogue = catalogue(func([]string) ([]shop.Product, error) {
-		return nil, &shop.Problem{Kind: shop.Unavailable, Message: "The catalogue does not answer."}
+		return nil, &shop.Problem{Kind: shop.Unavailable, Message: "The catalog does not answer."}
 	})
 	must(t, s.SetQuantity(t.Context(), cart, bowl, 4))
 	wantKind(t, s.SetQuantity(t.Context(), cart, other, 1), shop.Unavailable)

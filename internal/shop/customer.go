@@ -35,7 +35,7 @@ func (s *Shop) SetAddress(ctx context.Context, customer string, a Address) (Cust
 		{"house number", &a.Number, 16, true},
 		{"street", &a.Street, 128, true},
 		{"city", &a.City, 64, true},
-		{"postcode", &a.Postcode, 16, true},
+		{"postal code", &a.Postcode, 16, true},
 		{"country", &a.Country, 64, true},
 	}
 	if err := check(fields); err != nil {

@@ -544,7 +544,7 @@ func TestAServiceThatMisbehaves(t *testing.T) {
 				says := p.Message
 				if c.kind == away {
 					says = fmt.Sprint(p.Cause)
-					if !strings.Contains(p.Message, c.part) {
+					if !strings.Contains(p.Message, strings.TrimSuffix(c.part, "ue")) {
 						t.Errorf("%q does not say that it is about the %s", p.Message, c.part)
 					}
 					w := httptest.NewRecorder()
