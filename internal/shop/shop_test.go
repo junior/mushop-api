@@ -270,6 +270,26 @@ func TestNumbersCanBeChangedWhileTheCatalogueIsDown(t *testing.T) {
 	}
 }
 
+func TestAnAddressNeedsEverything(t *testing.T) {
+	s := sample.New()
+	who := customer(t, s)
+	for name, part := range map[string]func(*shop.Address) *string{
+		"house number": func(a *shop.Address) *string { return &a.Number },
+		"street":       func(a *shop.Address) *string { return &a.Street },
+		"city":         func(a *shop.Address) *string { return &a.City },
+		"postal code":  func(a *shop.Address) *string { return &a.Postcode },
+		"country":      func(a *shop.Address) *string { return &a.Country },
+	} {
+		for value, want := range map[string]string{" ": "Enter the " + name + ".", strings.Repeat("a", 200): "The " + name + " is too long."} {
+			a := shop.Address{Number: "1", Street: "a", City: "b", Postcode: "c", Country: "d"}
+			*part(&a) = value
+			if _, err := s.SetAddress(t.Context(), who, a); shop.KindOf(err) != shop.Invalid || err.Error() != want {
+				t.Errorf("%v, want %s", err, want)
+			}
+		}
+	}
+}
+
 func TestOrderNeedsEverything(t *testing.T) {
 	s, cart := sample.New(), shop.NewCartID()
 	order := func(who string) error { _, err := s.PlaceOrder(t.Context(), who, cart); return err }
