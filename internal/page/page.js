@@ -4,12 +4,11 @@ const form = document.querySelector('#ask');
 const field = document.querySelector('#question');
 const page = document.querySelector('#talk');
 const newId = () => Math.random().toString(36).slice(2); // crypto.randomUUID works only with https or on localhost
-const thread = newId();
+let thread = newId();
 const asked = []; // all questions
 let talk = []; // what the agent gets with the next one
 let busy = false;
 
-form.hidden = false;
 form.addEventListener('submit', (event) => {
   event.preventDefault();
   ask(field.value.trim());
@@ -30,7 +29,9 @@ async function ask(text) {
   try {
     talk = await listen({ id: newId(), role: 'user', content: text });
   } catch (error) {
-    // Nothing of this goes into the talk, so the next question starts from a good one.
+    // Nothing of this goes into the talk, so the next question starts from a good
+    // one. Some agents remember a talk by its id, so it gets a new one.
+    thread = newId();
     page.append(node('p', error instanceof Refusal && error.message || 'The answer did not get through. Try again.', 'trouble'));
     field.value ||= text;
   }
@@ -56,13 +57,15 @@ async function listen(question) {
     for await (const event of events(response.body)) {
       if (event.type === 'RUN_ERROR') throw new Refusal(event.message);
       if (event.type === 'RUN_FINISHED') {
-        if ((event.outcome?.type ?? 'success') !== 'success') throw new Refusal('The helper stopped before it was done. Ask for less at once.');
+        if ((event.outcome?.type ?? 'success') !== 'success') throw new Refusal('The helper stopped before it was done. Ask for one thing at a time.');
         const whole = answer.finish();
         if (!whole) throw new Refusal('The helper had nothing to say. Ask in other words.');
         return whole;
       }
       answer.follow(event);
+      if (!/^(TEXT|TOOL|MESSAGES)_/.test(event.type)) continue; // no others change the answer
       show(answer.parts, shown);
+      if (answer.tooLong) throw new Refusal('The answer got too long, so it ends here.');
     }
     throw new Error('the stream has no end');
   } finally {
@@ -140,3 +143,8 @@ function link(element) {
     return a;
   }));
 }
+
+// Under an address that the shop does not know, it would refuse every question.
+const known = await fetch('/api/config').then((answer) => !answer.ok || answer.json().then(({ chat }) => chat)).catch(() => true);
+if (known) form.hidden = false;
+else form.closest('.helper').remove();

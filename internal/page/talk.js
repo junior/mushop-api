@@ -6,6 +6,7 @@
 // gave them, because some agents remember the talk and add only what is new.
 export class Answer {
   #talk;
+  #before; // the size of the talk without the answer
   #since; // where the answer begins, directly behind the question
   #question;
   #earlier; // all that was there before, also questions without an answer
@@ -15,6 +16,7 @@ export class Answer {
   // asked has all questions of the page before this one, with the ids of the page.
   constructor(talk, question, asked) {
     this.#talk = [...talk, question];
+    this.#before = size(this.#talk);
     this.#since = this.#talk.length;
     this.#question = question;
     this.#earlier = [...asked, ...talk];
@@ -52,7 +54,13 @@ export class Answer {
     return said.filter(speaks).flatMap((one) => [
       { text: plain(one.content) },
       ...(one.toolCalls ?? []).map((call) => ({ tool: call.function.name, input: call.function.arguments, output: plain(result(said, one, call)?.content) })),
-    ]).filter((part) => part.text !== '');
+    ]).filter((part) => part.tool || part.text?.trim());
+  }
+
+  // tooLong tells whether there is more than anybody reads.
+  get tooLong() {
+    const letters = this.#said.filter(speaks).reduce((sum, one) => sum + plain(one.content).length, 0);
+    return letters > 20_000 || size(this.#talk) - this.#before > 1000;
   }
 
   // finish returns the whole talk for the next question, or nothing if the agent
@@ -111,19 +119,24 @@ export class Answer {
   }
 }
 
+// size returns how many messages and calls of tools a talk has.
+function size(talk) { return talk.reduce((sum, one) => sum + 1 + (one.toolCalls?.length ?? 0), 0); }
+
 // speaks tells whether a message has the words of an agent. If several work
 // together, some pass on what they found as a user with a name.
 function speaks(one) { return one.role === 'assistant' || one.role === 'user' && !!one.name; }
 
-// plain returns the content of a message, which can be a list of parts.
+// plain returns the words of a message, which can come in parts. Some agents send
+// something else as the result of a call.
 function plain(content) {
-  return typeof content === 'string' ? content : (content ?? []).map((part) => part.text).join('');
+  if (Array.isArray(content)) return content.map((part) => part?.text).join('');
+  return typeof content === 'string' ? content : '';
 }
 
 // result returns the result of a call that is in this message. Some agents give
 // every call the same id, so it is the first one behind the call.
 function result(talk, message, call) {
-  return talk.slice(talk.indexOf(message) + 1).find((one) => one.toolCallId === call.id);
+  return talk.slice(talk.indexOf(message) + 1).find((one) => one.role === 'tool' && one.toolCallId === call.id);
 }
 
 // tidy puts a talk into a form after which every agent can go on: the results
@@ -134,6 +147,6 @@ function tidy(talk) {
     const { toolCalls = [], ...message } = one;
     const calls = toolCalls.filter((call) => result(talk, one, call));
     if (calls.length) return [{ ...message, toolCalls: calls }, ...calls.map((call) => result(talk, one, call))];
-    return ['user', 'reasoning'].includes(one.role) || one.role === 'assistant' && plain(one.content) ? message : [];
+    return ['user', 'reasoning'].includes(one.role) || one.role === 'assistant' && plain(one.content).trim() ? message : [];
   });
 }
