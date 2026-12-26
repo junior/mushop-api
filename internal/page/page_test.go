@@ -222,18 +222,18 @@ func TestEveryStateOfAListHasASentenceAndAWayOn(t *testing.T) {
 		text    string
 		buttons []string
 	}{
-		"open": {[]shop.Line{brush}, nil, 200, "Your assistant picked this for you", []string{take, takeGuest}},
+		"open": {[]shop.Line{brush}, nil, 200, "This was picked for you", []string{take, takeGuest}},
 		"taken in another browser": {[]shop.Line{brush}, func(p *Pages, _ *catalogue, list string) {
 			visit(t, p, list).press(take)
-		}, 200, "Your assistant picked this for you", []string{take, takeGuest}},
+		}, 200, "This was picked for you", []string{take, takeGuest}},
 		"sold out in part": {[]shop.Line{brush, mat}, nil, 200, "sold out", []string{takeRest, takeGuest}},
-		"sold out":         {[]shop.Line{mat}, nil, 200, "Everything on this list is sold out Ask your assistant for something else.", []string{"To the shop"}},
-		"empty":            {nil, nil, 200, "There is nothing on this list Ask your assistant to pick something.", []string{"To the shop"}},
+		"sold out":         {[]shop.Line{mat}, nil, 200, "Everything on this list is sold out Go back to where you got the link, and ask for something else.", []string{"To the shop"}},
+		"empty":            {nil, nil, 200, "There is nothing on this list Go back to where you got the link, and ask for something.", []string{"To the shop"}},
 		"ordered": {[]shop.Line{brush}, func(p *Pages, _ *catalogue, list string) {
 			other := visit(t, p, list)
 			other.press(takeGuest)
 			other.order()
-		}, 200, "This list was ordered Go back to your assistant: it can see that now.", []string{"To the shop"}},
+		}, 200, "This list was ordered The helper or assistant that made it can see that now.", []string{"To the shop"}},
 		"canceled": {[]shop.Line{brush}, func(p *Pages, _ *catalogue, list string) {
 			p.Shop.CancelAgentCart(t.Context(), strings.TrimPrefix(list, "/api/checkout/"))
 		}, 200, "This list has ended Your cart and your orders stay as they are.", []string{"To the shop"}},
@@ -281,7 +281,7 @@ func TestALinkEndsAfterADay(t *testing.T) {
 		p, _ := newShop()
 		list := newList(t, p, shop.Line{Product: "brush", Quantity: 1})
 		time.Sleep(23 * time.Hour)
-		visit(t, p, list).sees("Your assistant picked this for you")
+		visit(t, p, list).sees("This was picked for you")
 		time.Sleep(2 * time.Hour)
 		if who := visit(t, p, list); who.Code != 404 {
 			t.Errorf("status %d", who.Code)
