@@ -43,16 +43,20 @@ curl -s "$SHOP/api/ucp/catalog/search" \
   -d '{"query": "feeder", "filters": {"price": {"max": 7000}}}'
 ```
 
-And over MCP, a list for a person, with one feeder:
+And over MCP, the same search, and then a list for a person, with one feeder:
 
 ```sh
-curl -s "$SHOP/api/ucp/mcp" \
-  -H 'MCP-Protocol-Version: 2025-11-25' \
-  -d '{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {
-        "name": "create_checkout",
-        "arguments": {
-          "meta": {"ucp-agent": {"profile": "'"$SHOP"'/api/ucp/guest-profile.json"}},
-          "checkout": {"line_items": [{"item": {"id": "MU-141"}, "quantity": 1}]}}}}'
+use() {
+  curl -s "$SHOP/api/ucp/mcp" \
+    -H 'MCP-Protocol-Version: 2025-11-25' \
+    -d '{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {
+          "name": "'"$1"'",
+          "arguments": {
+            "meta": {"ucp-agent": {"profile": "'"$SHOP"'/api/ucp/guest-profile.json"}},
+            '"$2"'}}}'
+}
+use search_catalog '"catalog": {"query": "feeder", "filters": {"price": {"max": 7000}}}'
+use create_checkout '"checkout": {"line_items": [{"item": {"id": "MU-141"}, "quantity": 1}]}'
 ```
 
 The link for the person is the `continue_url` in the answer. All amounts are in cents.
