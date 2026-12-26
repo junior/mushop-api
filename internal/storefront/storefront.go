@@ -2,8 +2,8 @@
 // /api that the MuShop storefront calls. The form of the answers is the
 // storefront's, not the shop's.
 //
-// The pages show the text of a refusal in one place only, the checkout. So
-// everywhere else this door does the sensible thing instead of refusing.
+// Where there is something sensible to do, this door does it and does not
+// refuse. More than 99 of a product are 99, for example.
 package storefront
 
 import (
@@ -21,6 +21,7 @@ import (
 type Door struct {
 	Shop     *shop.Shop
 	Visitors *web.Visitors
+	Guest    *shop.Login // the sample customer, nil if a service knows the customers
 }
 
 // Routes returns every call of the storefront.
@@ -75,8 +76,13 @@ func forAll(get func(*http.Request) (any, error)) web.Handler {
 	}
 }
 
-// config has settings for the pages. This shop needs none of them.
-func (d *Door) config(*http.Request) (any, error) { return struct{}{}, nil }
+// config tells the pages where the helper is, and who can try the shop at once.
+func (d *Door) config(*http.Request) (any, error) {
+	return struct {
+		Helper string      `json:"helper"`
+		Guest  *shop.Login `json:"guest,omitempty"`
+	}{"/api/#helper", d.Guest}, nil
+}
 
 func (d *Door) products(r *http.Request) (any, error) {
 	q := r.URL.Query()
@@ -124,8 +130,8 @@ func (d *Door) image(w http.ResponseWriter, r *http.Request) error {
 	h := w.Header()
 	h.Set("Content-Type", shop.PictureType(name)) // never what a service says
 	h.Set("Cache-Control", "public, max-age=300")
-	// The product page links to the picture itself. Opened alone, a drawing is a
-	// document, and this keeps it from running anything.
+	// Opened alone, a drawing is a document, and this keeps it from running
+	// anything.
 	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
 	return web.Picture(w, i)
 }
@@ -327,8 +333,7 @@ func (d *Door) setAddress(w http.ResponseWriter, r *http.Request, who web.Visito
 	return web.JSON(w, http.StatusCreated, toAddress(*c.Address))
 }
 
-// removeAddress is no error if there is none, because the storefront always
-// removes the old address before it sends a new one.
+// removeAddress is no error if there is none, because nothing is left to do.
 func (d *Door) removeAddress(_ http.ResponseWriter, r *http.Request, who web.Visitor) error {
 	_, err := d.Shop.Customers.SetAddress(r.Context(), who.Customer, nil)
 	return err

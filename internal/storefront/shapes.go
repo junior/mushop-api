@@ -121,7 +121,7 @@ type shipment struct {
 func toOrder(o shop.Order) order {
 	out := order{
 		ID: o.ID,
-		// The storefront cuts the text at the first full stop.
+		// As JavaScript writes a time.
 		Date:     o.Placed.UTC().Format("2006-01-02T15:04:05.000Z"),
 		Total:    dollars(o.Sums.Total),
 		Customer: toUser(o.Customer),

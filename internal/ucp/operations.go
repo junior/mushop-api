@@ -78,7 +78,7 @@ var operations = []operation{
 	},
 	{
 		name: "cancel_checkout", route: "POST /api/ucp/checkout-sessions/{id}/cancel", keyed: true, do: (*Door).cancel,
-		about: "End a checkout that nobody wants any more. What the person has already put into their cart stays there.",
+		about: "End a checkout that nobody wants anymore. What the person has already put into their cart stays there.",
 	},
 }
 

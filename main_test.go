@@ -238,6 +238,21 @@ func TestTheStartPageSaysWhatIsConnected(t *testing.T) {
 	}
 }
 
+func TestThePagesKnowTheHelperAndTheSampleCustomer(t *testing.T) {
+	for customers, want := range map[string]string{
+		"":                   `{"helper":"/api/#helper","guest":{"username":"coolcat","password":"coolcat"}}`,
+		"http://127.0.0.1:1": `{"helper":"/api/#helper"}`,
+	} {
+		p := newPerson(t, open(t, map[string]string{"MUSHOP_CUSTOMER": customers}).URL)
+		if got := p.expect(200, "GET", "/api/config", ""); got != want {
+			t.Errorf("with customers from %q the pages are told %s", customers, got)
+		}
+		if got := p.expect(200, "GET", "/api/", "", "Accept", html); strings.Count(got, ` id="helper"`) != 1 {
+			t.Error("the helper is not where the pages look for it")
+		}
+	}
+}
+
 func TestTheStorefrontIsBehindIt(t *testing.T) {
 	pages := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, "page "+r.URL.Path) }))
 	defer pages.Close()

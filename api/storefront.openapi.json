@@ -12,12 +12,12 @@
     "/api/config": {
       "get": {
         "operationId": "getConfig",
-        "summary": "Settings for the pages, of which this shop needs none.",
+        "summary": "What the pages have to know about this shop.",
         "responses": {
           "200": {
-            "description": "An object without fields.",
+            "description": "The settings.",
             "headers": {"ETag": {"$ref": "#/components/headers/Tag"}},
-            "content": {"application/json": {"schema": {"type": "object"}}}
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Settings"}}}
           },
           "304": {"$ref": "#/components/responses/Unchanged"}
         }
@@ -326,7 +326,7 @@
         "security": [{"visitor": []}],
         "parameters": [{"$ref": "#/components/parameters/OnlyOne"}],
         "responses": {
-          "200": {"description": "There is no address any more."},
+          "200": {"description": "There is no address anymore."},
           "401": {"$ref": "#/components/responses/SignedOut"},
           "403": {"$ref": "#/components/responses/OtherSite"},
           "503": {"$ref": "#/components/responses/Unavailable"}
@@ -376,7 +376,7 @@
         "security": [{"visitor": []}],
         "parameters": [{"$ref": "#/components/parameters/OnlyOne"}],
         "responses": {
-          "200": {"description": "There is no card any more."},
+          "200": {"description": "There is no card anymore."},
           "401": {"$ref": "#/components/responses/SignedOut"},
           "403": {"$ref": "#/components/responses/OtherSite"},
           "503": {"$ref": "#/components/responses/Unavailable"}
@@ -521,6 +521,20 @@
     },
     "schemas": {
       "Dollars": {"type": "number", "minimum": 0, "description": "US dollars, always written with two digits after the point."},
+      "Settings": {
+        "type": "object",
+        "description": "Settings of the pages.",
+        "required": ["helper"],
+        "properties": {
+          "helper": {"type": "string", "description": "The address of the page with the shop's helper."},
+          "guest": {
+            "type": "object",
+            "description": "A sample customer that everybody can use, missing if a service knows the customers.",
+            "required": ["username", "password"],
+            "properties": {"username": {"type": "string"}, "password": {"type": "string"}}
+          }
+        }
+      },
       "Product": {
         "type": "object",
         "description": "Something that the shop sells.",

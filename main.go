@@ -118,7 +118,7 @@ func newHandler(c config.Config, metrics *web.Metrics) (http.Handler, error) {
 	// A person has a browser and a cookie.
 	address, people := web.Address{Set: c.PublicURL}, http.NewServeMux()
 	visitors := web.NewVisitors(secret(c), c.PublicURL != nil && c.PublicURL.Scheme == "https")
-	door := &storefront.Door{Shop: s, Visitors: visitors}
+	door := &storefront.Door{Shop: s, Visitors: visitors, Guest: guest(c)}
 	pages := &page.Pages{
 		Shop: s, Visitors: visitors, Address: address, Guest: guest(c),
 		Services: slices.Collect(maps.Keys(c.Services)), Storefront: c.Storefront != nil, Agent: c.Helper != nil,

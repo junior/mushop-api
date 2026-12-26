@@ -12,7 +12,7 @@ import (
 )
 
 func TestTheseProductsFitTheShop(t *testing.T) {
-	menu := map[string]bool{} // our own products are in every category of the storefront's menu
+	menu := map[string]bool{} // our own products are in every category that the storefront knows
 	var own []string
 	page, _ := sample.NewCatalogue().Search(t.Context(), shop.Query{})
 	for _, p := range page.Products {

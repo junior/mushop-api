@@ -38,8 +38,16 @@ Without the pages, Go alone is enough:
 go run .
 ```
 
-It needs no database, no account and no key. Both ways open the shop for your own machine only. Before
-you let others in, read [SECURITY.md](SECURITY.md).
+To work on the pages, start them from a checkout of
+[the storefront](https://github.com/junior/mushop-storefront#start-it) with `npm start`, and say where
+they are:
+
+```sh
+MUSHOP_STOREFRONT=http://localhost:3000 go run .
+```
+
+It needs no database, no account and no key. All three ways open the shop for your own machine only.
+Before you let others in, read [SECURITY.md](SECURITY.md).
 
 ## Let an assistant shop
 
@@ -105,15 +113,15 @@ which of them come from your shell. Write the others into it.
 
 ## When a part does not answer
 
-The rest of the shop goes on. Every call that needs that part answers with a sentence that names it, and
-the start page shows which one it is. The pages of the storefront mostly show words of their own, like
-"Invalid Credentials" when nobody can sign in.
+The rest of the shop goes on. Every call that needs that part answers with a sentence that names it, like
+"The cart does not answer. Try again in a moment.", and the pages show it. The start page says which part
+it is.
 
 | Away | What does not work |
 |---|---|
 | catalogue | products and pictures, a look into the cart, ordering, everything for assistants |
 | cart | the cart, ordering, the lists of assistants |
-| customer | registering, signing in, address and card, ordering. The pages show everybody as signed out |
+| customer | registering, signing in, address and card, ordering, and a look at earlier orders |
 | order | ordering, and a look at earlier orders |
 | the web server with the pages | only the pages. The start page, the assistants and their links still work |
 

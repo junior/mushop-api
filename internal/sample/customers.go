@@ -42,9 +42,9 @@ var Guest = shop.Login{Username: "coolcat", Password: "coolcat"}
 
 func newGuest() shop.Customer {
 	return shop.Customer{
-		ID: "c_" + rand.Text(), Username: Guest.Username, FirstName: "One", LastName: "Cool Cat", Email: "coolcat@example.com",
+		ID: "c_" + rand.Text(), Username: Guest.Username, FirstName: "Cool", LastName: "Cat", Email: "coolcat@example.com",
 		Address: &shop.Address{Number: "9", Street: "Lives Lane", City: "Purrville", Postcode: "12345", Country: "USA"},
-		Card:    &shop.Card{LastFour: "1111", Expires: "12/30"},
+		Card:    &shop.Card{LastFour: "4242", Expires: "12/30"},
 	}
 }
 

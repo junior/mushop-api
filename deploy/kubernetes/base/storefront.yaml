@@ -16,9 +16,13 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: storefront
-          image: ghcr.io/junior/mushop-storefront:2.4.0
+          image: ghcr.io/junior/mushop-storefront:3.0.0
           ports:
             - {name: http, containerPort: 8080}
+          lifecycle:
+            # The old pages go on answering until the cluster has stopped sending
+            # visitors to them.
+            preStop: {sleep: {seconds: 5}}
           readinessProbe:
             httpGet: {path: /healthz, port: http}
           livenessProbe:

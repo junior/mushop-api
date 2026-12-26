@@ -21,7 +21,7 @@ so the first command builds both, under the names that the files use.
 docker compose build
 kind create cluster --name mushop
 kind load docker-image --name mushop \
-  ghcr.io/junior/mushop-api:0.1.0 ghcr.io/junior/mushop-storefront:2.4.0
+  ghcr.io/junior/mushop-api:0.1.0 ghcr.io/junior/mushop-storefront:3.0.0
 kubectl apply -k deploy/kubernetes/base
 kubectl -n mushop wait --for=condition=Available deployment --all
 kubectl -n mushop port-forward service/mushop-api 8080:80
@@ -32,6 +32,9 @@ command again. `kind delete cluster --name mushop` removes the cluster again.
 
 The Service `mushop-api` is the only way in that you need: the shop passes on what belongs to the pages.
 Health and metrics are on port 8081 of each pod and in no Service.
+
+If a storefront older than 3.0.0 runs in your cluster, delete it before you apply the files, because old
+and new pages cannot answer at the same time: `kubectl -n mushop delete deployment mushop-storefront`.
 
 ## What a restart loses
 
