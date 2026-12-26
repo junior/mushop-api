@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"log"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"strings"
@@ -30,10 +31,13 @@ func main() {
 	if (a.model.address == "") != (a.model.name == "") {
 		log.Fatal("Set both MODEL_URL and MODEL_NAME, or neither.")
 	}
-	listen := cmp.Or(os.Getenv("AGENT_LISTEN"), "localhost:8090")
-	slog.Info("the agent is ready", "address", listen, "model", cmp.Or(a.model.name, "none"))
-	server := http.Server{Addr: listen, Handler: a.handler(), ReadTimeout: 15 * time.Second}
-	log.Fatal(server.ListenAndServe())
+	listener, err := net.Listen("tcp", cmp.Or(os.Getenv("AGENT_LISTEN"), "localhost:8090"))
+	if err != nil {
+		log.Fatal("AGENT_LISTEN: ", err)
+	}
+	slog.Info("the agent is ready", "address", listener.Addr().String(), "model", cmp.Or(a.model.name, "none"))
+	server := http.Server{Handler: a.handler(), ReadTimeout: 15 * time.Second}
+	log.Fatal(server.Serve(listener))
 }
 
 func (a agent) handler() http.Handler {

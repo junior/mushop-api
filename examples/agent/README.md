@@ -22,7 +22,7 @@ With Docker:
 MUSHOP_HELPER=http://agent:8090 docker compose --profile agent up
 ```
 
-Then open http://localhost:8080/api/ and ask the helper for a brush under 15 dollars.
+Then open http://localhost:8080 and ask the helper for a brush under 15 dollars.
 
 ## With a model
 
@@ -42,6 +42,9 @@ For an agent in a container, your machine is not `localhost` but `host.docker.in
 | `MODEL_NAME` | | goes together with `MODEL_URL` |
 | `MODEL_KEY` | | if the model wants one. It never goes into the log |
 | `AGENT_LISTEN` | `localhost:8090`, in the image `:8090` | where the agent waits for questions |
+
+One question can ask the model up to eight times. With the 200 questions a day that the shop allows, that
+can be 1600 calls. Set a spending limit where you get the model, or a smaller `MUSHOP_HELPER_RUNS`.
 
 The agent knows no sign-in: whoever reaches its port can use your model. So without Docker it listens on
 your machine only, and with Docker the port is not published.
