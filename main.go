@@ -5,6 +5,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"fmt"
@@ -64,7 +65,15 @@ func run(ctx context.Context, env func(string) string) error {
 	if err != nil {
 		return fmt.Errorf("MUSHOP_OPS_LISTEN: %w", err)
 	}
-	slog.Info("open", "serves", c.Serve, "version", version, "address", frontListener.Addr().String(), "health", opsListener.Addr().String())
+	log := slog.With("serves", c.Serve, "version", version, "address", frontListener.Addr().String(), "health", opsListener.Addr().String())
+	if c.Serve == "shop" { // a part has no pages and no helper
+		public := "only localhost"
+		if c.PublicURL != nil {
+			public = c.PublicURL.String()
+		}
+		log = log.With("public", public, "helper", cmp.Or(chat(c), "none"))
+	}
+	log.Info("open")
 
 	failed := make(chan error, 2)
 	go func() { failed <- front.Serve(frontListener) }()
@@ -118,21 +127,24 @@ func newHandler(c config.Config, metrics *web.Metrics) (http.Handler, error) {
 	// A person has a browser and a cookie.
 	address, people := web.Address{Set: c.PublicURL}, http.NewServeMux()
 	visitors := web.NewVisitors(secret(c), c.PublicURL != nil && c.PublicURL.Scheme == "https")
-	door := &storefront.Door{Shop: s, Visitors: visitors, Guest: guest(c)}
+	door := &storefront.Door{Shop: s, Visitors: visitors, Address: address, Guest: guest(c), Chat: chat(c)}
 	pages := &page.Pages{
 		Shop: s, Visitors: visitors, Address: address, Guest: guest(c),
-		Services: slices.Collect(maps.Keys(c.Services)), Storefront: c.Storefront != nil, Agent: c.Helper != nil,
+		Services: slices.Collect(maps.Keys(c.Services)), Storefront: c.Storefront != nil, Chat: chat(c),
 	}
 	web.Mount(people, "/api/", slices.Concat(door.Routes(), pages.Routes()))
 	all.Handle("/api/", web.Own(web.SameSite(c.PublicURL, people)))
 
 	// An agent has neither, and it gets a shop without a way to order.
-	agents, answers := http.NewServeMux(), helper.Scripted(s, address)
-	if c.Helper != nil {
-		answers = helper.Agent(c.Helper, c.HelperRuns)
+	agents, answers := http.NewServeMux(), []web.Route{}
+	switch chat(c) {
+	case "rules":
+		answers = []web.Route{{Pattern: "POST /api/helper", Handler: helper.Scripted(s, address)}}
+	case "agent":
+		answers = []web.Route{{Pattern: "POST /api/helper", Handler: helper.Agent(c.Helper, c.HelperRuns)}}
 	}
 	web.Mount(agents, "/api/ucp/", ucp.New(s, address, c.Storefront != nil, version, metrics).Routes())
-	web.Mount(agents, "/api/helper", []web.Route{{Pattern: "POST /api/helper", Handler: answers}})
+	web.Mount(agents, "/api/helper", answers)
 	for _, path := range []string{"/.well-known/ucp", "/api/ucp/", "/api/helper"} {
 		all.Handle(path, web.Own(address.KnownOrigin(agents)))
 	}
@@ -165,6 +177,17 @@ func guest(c config.Config) *shop.Login {
 		return nil
 	}
 	return &sample.Guest
+}
+
+// chat says who answers as the helper: rules, an agent, or nobody.
+func chat(c config.Config) string {
+	switch {
+	case c.NoHelper, c.Helper != nil && c.HelperRuns == 0:
+		return ""
+	case c.Helper != nil:
+		return "agent"
+	}
+	return "rules"
 }
 
 // opsHandler is for whoever runs the shop. It never asks the services: if one

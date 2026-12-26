@@ -21,13 +21,15 @@ import (
 type Door struct {
 	Shop     *shop.Shop
 	Visitors *web.Visitors
+	Address  web.Address
 	Guest    *shop.Login // the sample customer, nil if a service knows the customers
+	Chat     string      // who answers as the helper: "rules", "agent", or "" for nobody
 }
 
 // Routes returns every call of the storefront.
 func (d *Door) Routes() []web.Route {
 	return []web.Route{
-		// The same for everybody. They never set a cookie, so they can be kept.
+		// The same for every visitor. They never set a cookie, so they can be kept.
 		{Pattern: "GET /api/config", Handler: forAll(d.config)},
 		{Pattern: "GET /api/catalogue", Handler: forAll(d.products)},
 		{Pattern: "GET /api/catalogue/{id}", Handler: forAll(d.product)},
@@ -59,7 +61,7 @@ func (d *Door) Routes() []web.Route {
 	}
 }
 
-// forAll wraps an answer that is the same for everybody. A browser may keep it,
+// forAll wraps an answer that is the same for every visitor. A browser may keep it,
 // but has to ask whether it is still true.
 func forAll(get func(*http.Request) (any, error)) web.Handler {
 	return func(w http.ResponseWriter, r *http.Request) error {
@@ -76,12 +78,17 @@ func forAll(get func(*http.Request) (any, error)) web.Handler {
 	}
 }
 
-// config tells the pages where the helper is, and who can try the shop at once.
-func (d *Door) config(*http.Request) (any, error) {
+// config tells the pages who answers in the chat, and who can try the shop at once.
+// Whether there is a chat goes by the address of the page, and not by who asks.
+func (d *Door) config(r *http.Request) (any, error) {
+	chat := d.Chat
+	if chat != "" && !d.Address.KnownPage(r) {
+		chat = "" // The helper would refuse every question of this page.
+	}
 	return struct {
-		Helper string      `json:"helper"`
-		Guest  *shop.Login `json:"guest,omitempty"`
-	}{"/api/#helper", d.Guest}, nil
+		Chat  string      `json:"chat,omitempty"`
+		Guest *shop.Login `json:"guest,omitempty"`
+	}{chat, d.Guest}, nil
 }
 
 func (d *Door) products(r *http.Request) (any, error) {

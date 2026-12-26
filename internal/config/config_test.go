@@ -25,13 +25,13 @@ func TestEverySettingArrives(t *testing.T) {
 	secret := strings.Repeat("s", 32)
 	got, err := read(map[string]string{
 		"MUSHOP_LISTEN": ":1", "MUSHOP_OPS_LISTEN": ":2", "MUSHOP_PUBLIC_URL": "https://example.com", "MUSHOP_SECRET": secret,
-		"MUSHOP_STOREFRONT": "http://storefront", "MUSHOP_PRODUCTS": "/products", "MUSHOP_HELPER": "http://agent/run", "MUSHOP_HELPER_RUNS": "3",
+		"MUSHOP_STOREFRONT": "http://storefront", "MUSHOP_PRODUCTS": "/products", "MUSHOP_HELPER": "http://agent/run", "MUSHOP_HELPER_RUNS": "1",
 		"MUSHOP_SERVE": "cart",
 	})
 	want := config.Config{
 		Listen: ":1", OpsListen: ":2", PublicURL: &url.URL{Scheme: "https", Host: "example.com"}, Secret: []byte(secret),
 		Storefront: &url.URL{Scheme: "http", Host: "storefront"}, Services: map[string]*url.URL{}, Products: "/products",
-		Helper: &url.URL{Scheme: "http", Host: "agent", Path: "/run"}, HelperRuns: 3, Serve: "cart",
+		Helper: &url.URL{Scheme: "http", Host: "agent", Path: "/run"}, HelperRuns: 1, Serve: "cart",
 	}
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Errorf("the settings are %+v, %v", got, err)
@@ -61,7 +61,7 @@ func TestTheErrorHasEveryWrongSettingAndNoValue(t *testing.T) {
 			"MUSHOP_SECRET":      "purr",
 			"MUSHOP_SERVE":       "purr",
 		},
-		{"MUSHOP_STOREFRONT": "ftp://purr", "MUSHOP_CART": "http:///purr", "MUSHOP_HELPER_RUNS": "-1"},
+		{"MUSHOP_STOREFRONT": "ftp://purr", "MUSHOP_CART": "http:///purr", "MUSHOP_HELPER_RUNS": "-1", "MUSHOP_PUBLIC_URL": "https://m\u00fcshop-purr.example"},
 	} {
 		_, err := read(wrong)
 		text := fmt.Sprint(err)
@@ -72,6 +72,26 @@ func TestTheErrorHasEveryWrongSettingAndNoValue(t *testing.T) {
 		}
 		if strings.Contains(text, "purr") {
 			t.Errorf("a value is in the error: %s", text)
+		}
+	}
+}
+
+func TestTheHelperCanBeSwitchedOff(t *testing.T) {
+	for value, off := range map[string]bool{"none": true, "sample": false, "": false, "http://agent": false} {
+		if got, err := read(map[string]string{"MUSHOP_HELPER": value}); err != nil || got.NoHelper != off || (got.Helper != nil) != (value == "http://agent") {
+			t.Errorf("with %q there is no helper: %t, an agent: %v, %v", value, got.NoHelper, got.Helper, err)
+		}
+	}
+}
+
+func TestTheErrorSaysWhatCanStandThere(t *testing.T) {
+	for name, want := range map[string]string{
+		"MUSHOP_HELPER":      "MUSHOP_HELPER must be none, sample, or an address like http://name:8080, without",
+		"MUSHOP_CART":        "MUSHOP_CART must be an address like http://name:8080, without",
+		"MUSHOP_HELPER_RUNS": "MUSHOP_HELPER_RUNS must be a whole number from 0 on: how many questions a day the agent gets",
+	} {
+		if _, err := read(map[string]string{name: "None"}); !strings.Contains(fmt.Sprint(err), want) {
+			t.Errorf("the error is %v", err)
 		}
 	}
 }

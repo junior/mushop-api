@@ -49,7 +49,7 @@ func newShop() (*Pages, *catalogue) {
 	}}
 	s := sample.New()
 	s.Catalogue = goods
-	return &Pages{Shop: s, Visitors: web.NewVisitors([]byte("a secret for the tests"), false), Guest: &sample.Guest, Storefront: true}, goods
+	return &Pages{Shop: s, Visitors: web.NewVisitors([]byte("a secret for the tests"), false), Guest: &sample.Guest, Storefront: true, Chat: "rules"}, goods
 }
 
 // newList fills a list like an agent does, and returns the address of its page.
@@ -222,18 +222,18 @@ func TestEveryStateOfAListHasASentenceAndAWayOn(t *testing.T) {
 		text    string
 		buttons []string
 	}{
-		"open": {[]shop.Line{brush}, nil, 200, "Your assistant picked this for you", []string{take, takeGuest}},
+		"open": {[]shop.Line{brush}, nil, 200, "This was picked for you", []string{take, takeGuest}},
 		"taken in another browser": {[]shop.Line{brush}, func(p *Pages, _ *catalogue, list string) {
 			visit(t, p, list).press(take)
-		}, 200, "Your assistant picked this for you", []string{take, takeGuest}},
+		}, 200, "This was picked for you", []string{take, takeGuest}},
 		"sold out in part": {[]shop.Line{brush, mat}, nil, 200, "sold out", []string{takeRest, takeGuest}},
-		"sold out":         {[]shop.Line{mat}, nil, 200, "Everything on this list is sold out Ask your assistant for something else.", []string{"To the shop"}},
-		"empty":            {nil, nil, 200, "There is nothing on this list Ask your assistant to pick something.", []string{"To the shop"}},
+		"sold out":         {[]shop.Line{mat}, nil, 200, "Everything on this list is sold out Go back to where you got the link, and ask for something else.", []string{"To the shop"}},
+		"empty":            {nil, nil, 200, "There is nothing on this list Go back to where you got the link, and ask for something.", []string{"To the shop"}},
 		"ordered": {[]shop.Line{brush}, func(p *Pages, _ *catalogue, list string) {
 			other := visit(t, p, list)
 			other.press(takeGuest)
 			other.order()
-		}, 200, "This list was ordered Go back to your assistant: it can see that now.", []string{"To the shop"}},
+		}, 200, "This list was ordered The helper or assistant that made it can see that now.", []string{"To the shop"}},
 		"canceled": {[]shop.Line{brush}, func(p *Pages, _ *catalogue, list string) {
 			p.Shop.CancelAgentCart(t.Context(), strings.TrimPrefix(list, "/api/checkout/"))
 		}, 200, "This list has ended Your cart and your orders stay as they are.", []string{"To the shop"}},
@@ -281,7 +281,7 @@ func TestALinkEndsAfterADay(t *testing.T) {
 		p, _ := newShop()
 		list := newList(t, p, shop.Line{Product: "brush", Quantity: 1})
 		time.Sleep(23 * time.Hour)
-		visit(t, p, list).sees("Your assistant picked this for you")
+		visit(t, p, list).sees("This was picked for you")
 		time.Sleep(2 * time.Hour)
 		if who := visit(t, p, list); who.Code != 404 {
 			t.Errorf("status %d", who.Code)
@@ -518,16 +518,40 @@ func TestWithoutAStorefrontTheButtonStillWorks(t *testing.T) {
 func TestTheStartPage(t *testing.T) {
 	p, _ := newShop()
 	who := visit(t, p, "/api/")
-	who.sees("Do not use a real password, card or address.", "Open the shop", "coolcat", "It is a small script and no AI",
+	who.sees("Do not use a real password, card or address.", "Open the shop", "coolcat", "It is no AI, only a few rules,",
 		"claude mcp add --transport http mushop http://localhost:8080/api/ucp/mcp", "three days", "order payment and delivery sample")
 	if found := regexp.MustCompile(`innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval`).FindString(script); found != "" {
 		t.Errorf("the script uses %s", found)
 	}
-	p.Guest, p.Agent, p.Address.Set = nil, true, &url.URL{Scheme: "https", Host: "mushop.example.com"}
+	p.Guest, p.Chat, p.Address.Set = nil, "agent", &url.URL{Scheme: "https", Host: "mushop.example.com"}
 	who.open("/api/")
-	who.sees("An agent behind this shop answers.", "https://mushop.example.com/api/ucp/mcp")
+	who.sees("An AI agent answers here, and it can be wrong.", "https://mushop.example.com/api/ucp/mcp")
 	if strings.Contains(who.text(), "coolcat") {
 		t.Error("the page names a sample customer, but there is none")
+	}
+}
+
+func TestTheStartPageHasAHelperOnlyWhereItAnswers(t *testing.T) {
+	var log strings.Builder
+	defer slog.SetDefault(slog.Default())
+	slog.SetDefault(slog.New(slog.NewTextHandler(&log, nil)))
+	p, _ := newShop()
+	for _, c := range []struct {
+		chat, host string
+		want       bool
+	}{{"rules", "localhost:8080", true}, {"", "localhost:8080", false}, {"rules", "192.168.1.5:8080", false}} {
+		p.Chat = c.chat
+		r := httptest.NewRequest("GET", "http://"+c.host+"/api/", nil)
+		r.Header.Set("Accept", "text/html")
+		body := answer(p, r).Body.String()
+		for _, part := range []string{"Ask the shop's helper", "<script"} {
+			if strings.Contains(body, part) != c.want {
+				t.Errorf("with %q at %s the page has %s: %t", c.chat, c.host, part, !c.want)
+			}
+		}
+	}
+	if got := log.String(); strings.Count(got, "has no chat") != 1 || !strings.Contains(got, "page=http://192.168.1.5:8080") {
+		t.Errorf("the log says %q", got)
 	}
 }
 

@@ -15,11 +15,14 @@ const help = `I found nothing for that. I have no model, only two rules. Say for
 
 var (
 	choice = regexp.MustCompile(`(?i)\b(?:take|cart|first|second|third)\b`)
+	asked  = regexp.MustCompile(`(?i)\?|\b(?:how|what|when|where|which|why)\b|^(?:is|are|do|does|did|should)\b`)
+	polite = regexp.MustCompile(`(?i)^(?:can|could|may) (?:i|we) (?:please )?(?:have|take|get) the (?:first|second|third)(?: one)?(?:,? please)?\W*$`)
 	limit  = regexp.MustCompile(`(?i)(?:under|below|less than|up to) \$?(\d{1,6})(?: dollars)?`)
 )
 
 // follow answers by two rules. "I take the second one" is about the last search
-// and makes a checkout. Every other sentence is a search.
+// and makes a checkout. Every other sentence is a search, but not "Should I take
+// it?", which is about that search as well.
 func (a agent) follow(ctx context.Context, out stream, tools []tool, talk []message) (string, error) {
 	search, question := "", talk[len(talk)-1].Content
 	for _, m := range talk {
@@ -27,7 +30,8 @@ func (a agent) follow(ctx context.Context, out stream, tools []tool, talk []mess
 			search = m.Content
 		}
 	}
-	if search == "" {
+	chosen := choice.MatchString(question)
+	if search == "" || chosen && asked.MatchString(question) && !polite.MatchString(question) {
 		return help, nil
 	}
 	catalog := object{"query": strings.TrimSpace(limit.ReplaceAllString(search, "")), "pagination": object{"limit": 3}}
@@ -40,13 +44,13 @@ func (a agent) follow(ctx context.Context, out stream, tools []tool, talk []mess
 	if err != nil || n >= len(found.Products) {
 		return help, err
 	}
-	if !choice.MatchString(question) {
+	if !chosen {
 		text := "I found this:\n"
 		for i, p := range found.Products {
 			cents := p.Price.Min.Amount
 			text += fmt.Sprintf("%d. %s, $%d.%02d\n", i+1, p.Title, cents/100, cents%100)
 		}
-		return text + "If you want one, say for example: I take the first one", nil
+		return text + "To have one on a list, say for example: I take the first one", nil
 	}
 	p := found.Products[n]
 	lines := []object{{"item": object{"id": p.ID}, "quantity": 1}}

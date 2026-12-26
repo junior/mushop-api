@@ -29,7 +29,8 @@ const (
 	word     = `{"type":"TEXT_MESSAGE_CONTENT","messageId":"m-2","delta":"Miau"}`
 	half     = `{"type":"TEXT_MESSAGE_CONTENT","messageId":"m-2","delta":"Miau \ud83d"}` // of an emoji
 	finished = `{"type":"RUN_FINISHED","threadId":"t-1","runId":"r-1"}`
-	failed   = `{"code":"helper_unavailable","message":"The helper does not answer. Try again later.","type":"RUN_ERROR"}`
+	failed   = `{"code":"helper_unavailable","message":"The helper could not finish its answer. Try again later.","type":"RUN_ERROR"}`
+	late     = `{"code":"helper_unavailable","message":"The helper took too long. Try again with a simpler question.","type":"RUN_ERROR"}`
 )
 
 func TestMain(m *testing.M) {
@@ -146,6 +147,34 @@ func TestEventsArriveOneByOne(t *testing.T) {
 	})
 }
 
+// said is an agent that has said everything already.
+type said string
+
+func (s said) RoundTrip(*http.Request) (*http.Response, error) {
+	return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"text/event-stream"}}, Body: io.NopCloser(strings.NewReader(string(s)))}, nil
+}
+
+// packets counts how often something leaves for the visitor.
+type packets struct {
+	*httptest.ResponseRecorder
+	count int
+}
+
+func (p *packets) Flush() { p.count++ }
+
+func TestEventsThatComeTogetherLeaveTogether(t *testing.T) {
+	const many = 10_000
+	all := events(started) + strings.Repeat(events(word), many) + events(finished)
+	w := &packets{ResponseRecorder: httptest.NewRecorder()}
+	passOn(&url.URL{Scheme: "http", Host: "agent.example.com"}, 1, said(all)).ServeHTTP(w, httptest.NewRequest("POST", "/api/helper", strings.NewReader(hello)))
+	if got := w.Body.String(); got != all {
+		t.Errorf("got %d characters, not %d: %.300s", len(got), len(all), got)
+	}
+	if w.count == 0 || w.count > many/20 {
+		t.Errorf("%d events leave in %d packets", many, w.count)
+	}
+}
+
 func TestAnAgentGetsTheTalkAndNothingElse(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		const body = `{"threadId":"t-1", "runId":"r-1", "messages":[{"role":"activity","content":{"a":1}}, {"role":"user","content":"Hello"}], "state":{"x":[1,2]}}`
@@ -233,7 +262,11 @@ func TestAgentsThatMisbehave(t *testing.T) {
 				if took := time.Since(start); took != test.after {
 					t.Errorf("the visitor waits %v, not %v", took, test.after)
 				}
-				switch want := events(append(test.events, failed)...); {
+				last := failed
+				if test.after == toFinish {
+					last = late
+				}
+				switch want := events(append(test.events, last)...); {
 				case test.events == nil:
 					if status != 502 || !strings.Contains(text, `"message":"The helper does not answer. Try again later."`) || strings.Contains(text, secret) {
 						t.Errorf("the visitor gets %d %.300s", status, text)
@@ -260,9 +293,10 @@ func TestAnswersWithoutAnEnd(t *testing.T) {
 		text   int           // letters in each
 		after  time.Duration
 		events int
+		last   string
 	}{
-		"slow":  {7 * time.Second, 10, toFinish, 18},
-		"large": {0, 1_000_000, 0, 8}, // the next one would be more than 8 megabytes in all
+		"slow":  {7 * time.Second, 10, toFinish, 18, late},
+		"large": {0, 1_000_000, 0, 8, failed}, // the next one would be more than 8 megabytes in all
 	} {
 		t.Run(name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
@@ -274,7 +308,7 @@ func TestAnswersWithoutAnEnd(t *testing.T) {
 				})
 				start := time.Now()
 				_, text := answer(t, c, hello)
-				if took := time.Since(start); took != test.after || strings.Count(text, word) != test.events || !strings.HasSuffix(text, events(failed)) {
+				if took := time.Since(start); took != test.after || strings.Count(text, word) != test.events || !strings.HasSuffix(text, events(test.last)) {
 					t.Errorf("after %v there were %d events, and at the end %s", took, strings.Count(text, word), text[max(0, len(text)-200):])
 				}
 			})
@@ -322,7 +356,7 @@ func TestQuestionsADay(t *testing.T) {
 				t.Fatalf("question %d: %d %s", i+1, status, text)
 			}
 		}
-		if status, text := answer(t, c, hello); status != 429 || !strings.Contains(text, "Try again tomorrow.") || calls != 200 {
+		if status, text := answer(t, c, hello); status != 429 || !strings.Contains(text, "as many questions as it may today. Try again tomorrow.") || calls != 200 {
 			t.Errorf("question 201 of the day: %d %s, and the agent was asked %d times", status, text, calls)
 		}
 		time.Sleep(time.Hour - time.Second)

@@ -93,7 +93,7 @@ func (p *Pages) showList(w http.ResponseWriter, r *http.Request, failed error) e
 	v, err := p.look(r.Context(), r.PathValue("id"), p.Visitors.Read(r))
 	switch {
 	case shop.KindOf(err) == shop.NotFound:
-		v = view{Title: "This link has ended", Text: "A list is kept for a day, and a restart of the shop can end it sooner. Ask your assistant for a new one."}
+		v = view{Title: "This link has ended", Text: "A list is kept for a day, and a restart of the shop can end it sooner. Go back to where you got the link, and ask for a new one."}
 	case err != nil:
 		v = view{Title: "The shop cannot look this up at the moment", Text: "Wait a moment, then try again.", Link: r.URL.EscapedPath(), Label: "Try again"}
 	}
@@ -125,9 +125,9 @@ func (p *Pages) look(ctx context.Context, id string, who web.Visitor) (view, err
 	}
 	switch list.State {
 	case shop.Ordered:
-		return view{Title: "This list was ordered", Text: "Go back to your assistant: it can see that now."}, nil
+		return view{Title: "This list was ordered", Text: "The helper or assistant that made it can see that now."}, nil
 	case shop.Canceled:
-		return view{Title: "This list has ended", Text: "Your cart and your orders stay as they are. If you still want something, ask your assistant for a new one."}, nil
+		return view{Title: "This list has ended", Text: "Your cart and your orders stay as they are. If you still want something, go back to where you got the link, and ask for a new list."}, nil
 	}
 	mine, err := p.cart(ctx, who)
 	if err != nil {
@@ -137,9 +137,9 @@ func (p *Pages) look(ctx context.Context, id string, who web.Visitor) (view, err
 	items := lines(list, taken)
 	switch {
 	case len(items) == 0:
-		return view{Title: "There is nothing on this list", Text: "Ask your assistant to pick something."}, nil
+		return view{Title: "There is nothing on this list", Text: "Go back to where you got the link, and ask for something."}, nil
 	case shop.KindOf(err) == shop.CartEmpty:
-		return view{Title: "Everything on this list is sold out", Text: "Ask your assistant for something else.", Items: items}, nil
+		return view{Title: "Everything on this list is sold out", Text: "Go back to where you got the link, and ask for something else.", Items: items}, nil
 	case shop.KindOf(err) == shop.Invalid:
 		return p.toCart(view{Title: "Your cart is full", Text: err.Error() + " Take something out, then open this link again.", Items: items}), nil
 	case err != nil:
@@ -148,7 +148,7 @@ func (p *Pages) look(ctx context.Context, id string, who web.Visitor) (view, err
 		return p.toCart(view{Title: "This is in your cart", Text: "Nothing is ordered yet. You do that in the shop.", Items: items}), nil
 	}
 	return view{
-		Title: "Your assistant picked this for you",
+		Title: "This was picked for you",
 		Text:  "It goes into your cart first. Nothing is ordered until you do it yourself.",
 		Items: items,
 		Offer: &offer{

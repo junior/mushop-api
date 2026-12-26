@@ -74,15 +74,14 @@ func begin(w http.ResponseWriter) {
 	w.Header().Set("X-Accel-Buffering", "no") // a proxy must not collect the events
 }
 
-// send writes one event, and it leaves at once.
+// send writes one event. It leaves with the next Flush, or at the end of the
+// answer.
 func send(w http.ResponseWriter, event any) error {
 	// An agent may cut its text in the middle of an emoji. Each half passes as it came.
 	data, err := json.Marshal(event, json.Deterministic(true), jsontext.AllowInvalidUTF8(true), jsontext.PreserveRawStrings(true))
 	if err != nil {
 		return err
 	}
-	if _, err := fmt.Fprintf(w, "data: %s\n\n", data); err != nil {
-		return err
-	}
-	return http.NewResponseController(w).Flush()
+	_, err = fmt.Fprintf(w, "data: %s\n\n", data)
+	return err
 }

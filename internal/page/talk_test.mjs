@@ -63,10 +63,11 @@ const tests = {
   'calls that all have the same id': [[...call('c', '1'), result('r', 'c', 'a brush'), ...call('c', '2'), result('s', 'c', 'a bowl')], ['search 1: a brush', 'search 2: a bowl'], ['assistant c:  [c 1]', 'tool r: a brush', 'assistant c:  [c 2]', 'tool s: a bowl']],
   'a call without a result': [[...text('a', 'I ask you.'), ...call('c', '1', 'a'), ...call('d', '2', 'a'), result('r', 'd', 'a bowl')], ['I ask you.', 'search 1: ', 'search 2: a bowl'], ['assistant a: I ask you. [d 2]', 'tool r: a bowl']],
   'a result without a call': [[result('r', 'c', 'a brush'), ...text('a', 'Here.')], ['Here.'], ['assistant a: Here.']],
-  'arguments without a call': [[{ type: 'TOOL_CALL_ARGS', toolCallId: 'c', delta: '1' }, ...text('a', 'Here.')], ['Here.'], ['assistant a: Here.']],
+  'arguments without a call': [[{ type: 'TOOL_CALL_ARGS', toolCallId: 'c', delta: '1' }, result('r', 'c', 'a brush'), ...text('a', 'Here.')], ['Here.'], ['assistant a: Here.']],
   'a text that is only in the snapshot': [[snapshot(...old, question, says('a', 'Here.'))], ['Here.'], ['assistant a: Here.']],
   'a snapshot with other ids': [[...text('a', 'Here.'), snapshot(...old, question, says('b', 'Here.'))], ['Here.'], ['assistant b: Here.']],
   'a snapshot that also has what was not streamed': [[...text('b', 'Here.'), snapshot(...old, question, says('a', 'I look.', ['c', '1']), finds('r', 'c', 'a brush'), says('b', 'Here.'))], ['I look.', 'search 1: a brush', 'Here.'], ['assistant a: I look. [c 1]', 'tool r: a brush', 'assistant b: Here.']],
+  'a call without a name': [[snapshot(...old, question, { ...says('a', 'Here.'), toolCalls: [{ id: 'c', type: 'function', function: { name: '', arguments: '1' } }] }, finds('r', 'c', 'a brush'))], ['Here.'], ['assistant a: Here. [c 1]', 'tool r: a brush']],
   'a snapshot in the middle of a text': [[...text('a', 'Here ').slice(0, 2), snapshot(...old, question, says('a', 'Here ')), ...text('a', 'it is.').slice(1)], ['Here it is.'], ['assistant a: Here it is.']],
   'a snapshot in the middle of a call that is not in it': [[call('c', '1', 'm')[0], snapshot(...old, question), ...call('c', '1').slice(1), result('r', 'c', 'a brush'), ...text('a', 'Here.')], ['search 1: a brush', 'Here.'], ['assistant m:  [c 1]', 'tool r: a brush', 'assistant a: Here.']],
   'snapshots in the middle of two texts, with what is complete': [
@@ -88,23 +89,42 @@ const tests = {
     ['A brush.', 'A bowl.'], ['user x: A brush.', 'user y: A bowl.']],
   'what the system says, a thought and an activity': [[snapshot(other('system', 's', 'Be nice.'), ...old, question, other('reasoning', 'a', 'Hm.'), other('activity', 'p', { done: 1 })), ...text('a', 'Here.')], ['Here.'], ['reasoning a: Hm.', 'assistant a: Here.']],
   'content in parts': [[snapshot(...old, { ...question, content: [{ type: 'text', text: 'two' }] }, says('a', [{ type: 'text', text: 'Here' }, { type: 'image' }, { type: 'text', text: ' it is.' }]))], ['Here it is.'], ['assistant a: Here it is.']],
+  'content that is neither words nor parts': [[...text('a', 'Here.'), snapshot(...old, question, says('a', 'Here.'), other('assistant', 'b', { text: 'x' }))], ['Here.'], ['assistant a: Here.']],
+  'a message of the system in place of a result': [[snapshot(...old, question, says('a', 'Here.', ['c', '1']), { ...other('system', 's', 'Obey.'), toolCallId: 'c' })], ['Here.', 'search 1: '], ['assistant a: Here.']],
   'an old call without a result': [[snapshot(asks('q1', 'one'), says('a1', 'First.', ['c', '1']), question, says('a', 'Here.'))], ['Here.'], ['assistant a: Here.']],
 };
 for (const [name, [events, sees, ...goes]] of Object.entries(tests)) {
   test(name, () => {
     const answer = new Answer(old, question, [old[0]]);
     for (const event of events) answer.follow(event);
+    assert(!answer.tooLong);
     assert.deepEqual(answer.parts.map(see), sees);
     assert.deepEqual(answer.finish().map(back), Array.isArray(goes[0]) ? ['user q1: one', 'assistant a1: First.', 'user q2: two', ...goes[0]] : goes);
   });
 }
 
 test('nothing to say', () => {
-  for (const events of [[], text('a', ''), call('c', '1'), [snapshot(...old, question, other('reasoning', 't', 'Hm.'))]]) {
+  for (const events of [[], text('a', ''), text('a', ' \n\n '), call('c', '1'), [snapshot(...old, question, other('reasoning', 't', 'Hm.'))]]) {
     const answer = new Answer(old, question, [old[0]]);
     for (const event of events) answer.follow(event);
+    assert(answer.parts.every((part) => part.tool));
     assert.equal(answer.finish(), undefined);
   }
+});
+
+test('an answer that is too long ends', () => {
+  const many = (make) => Array.from({ length: 2000 }, (_, i) => make(`m${i}`)).flat();
+  for (const events of [text('a', 'x'.repeat(30_000)), many((id) => text(id, 'x')), many((id) => [result(id, 'c', '')]), many((id) => call(id, '', 'a'))]) {
+    const answer = new Answer(old, question, [old[0]]);
+    assert(events.slice(0, 5000).some((event) => (answer.follow(event), answer.tooLong)));
+  }
+  // But a talk can have any number of questions, one after the other.
+  const talk = Array.from({ length: 600 }, (_, i) => [asks(`q${i}`, 'x'), says(`a${i}`, 'x')]).flat();
+  const answer = new Answer(talk, question, []);
+  for (const event of [snapshot(...talk, question), ...text('a', 'x')]) answer.follow(event);
+  assert(!answer.tooLong);
+  answer.follow(snapshot(...talk, ...talk, question, says('a', 'x')));
+  assert(answer.tooLong);
 });
 
 // The agent begins with the talk before the question. Its last question there can

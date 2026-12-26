@@ -28,9 +28,10 @@ docker compose up
 
 The first time, this builds two images and takes a few minutes. Then open http://localhost:8080 and
 sign in as `coolcat` with the password `coolcat`, or register somebody new.
-http://localhost:8080/api/ shows what is running and has a small helper to talk to. If port 8080 is
-taken: `PORT=9000 docker compose up`. To remove the containers again, use the same command with `down`
-in place of `up`.
+At the bottom right of every page you can ask the helper of the shop.
+http://localhost:8080/api/ shows what is running, and has the helper, too. If port 8080 is taken:
+`PORT=9000 docker compose up`. To remove the containers again, use the same command with `down` in place
+of `up`.
 
 Without the pages, Go alone is enough:
 
@@ -77,12 +78,13 @@ docker compose -f compose.yaml -f compose.split.yaml up
 [docs/services.md](docs/services.md) says what a service has to answer, with a complete small one.
 
 The pages can be yours too: `MUSHOP_STOREFRONT` takes any web server, and
-[api/storefront.openapi.json](api/storefront.openapi.json) has the calls for its pages.
+[api/storefront.openapi.json](api/storefront.openapi.json) has the calls for its pages. Only the chat is
+not in it: `POST /api/helper` speaks AG-UI, see [docs/helper.md](docs/helper.md).
 
 ## Use your own agent
 
-The helper on the start page follows a few rules and is no AI. `MUSHOP_HELPER` connects a real
-agent, written with any framework that speaks [AG-UI](https://github.com/ag-ui-protocol/ag-ui). See
+The helper of the shop follows a few rules and is no AI. `MUSHOP_HELPER` puts a real agent in its place,
+written with any framework that speaks [AG-UI](https://github.com/ag-ui-protocol/ag-ui). See
 [docs/helper.md](docs/helper.md).
 
 ## Run it in a cluster
@@ -104,7 +106,7 @@ which of them come from your shell. Write the others into it.
 | `MUSHOP_CUSTOMER` | `sample` | or the address of a service |
 | `MUSHOP_ORDER` | `sample` | or the address of a service |
 | `MUSHOP_PRODUCTS` | | a folder with other sample products, like [examples/catalogue](examples/catalogue) |
-| `MUSHOP_HELPER` | `sample` | or the address of an AG-UI agent |
+| `MUSHOP_HELPER` | `sample` | or the address of an AG-UI agent, or `none`: no helper at all |
 | `MUSHOP_HELPER_RUNS` | `200` | how many questions a day that agent gets, from everybody together |
 | `MUSHOP_SECRET` | a new one at each start | signs the cookies, at least 32 characters |
 | `MUSHOP_SERVE` | `shop` | or `catalogue`, `cart`, `customer`, `order`: be only this part, as a service |
@@ -119,11 +121,11 @@ it is.
 
 | Away | What does not work |
 |---|---|
-| catalogue | products and pictures, a look into the cart, ordering, everything for assistants |
-| cart | the cart, ordering, the lists of assistants |
+| catalogue | products and pictures, a look into the cart, ordering, the helper, everything for assistants |
+| cart | the cart, ordering, the lists of the helper and of assistants |
 | customer | registering, signing in, address and card, ordering, and a look at earlier orders |
 | order | ordering, and a look at earlier orders |
-| the web server with the pages | only the pages. The start page, the assistants and their links still work |
+| the web server with the pages | only the pages. The start page with the helper, the assistants and their links still work |
 
 ## What it does not do
 

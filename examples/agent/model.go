@@ -77,7 +77,7 @@ func (a agent) think(ctx context.Context, out stream, tools []tool, talk []messa
 			}
 		}
 	}
-	return "I stop here, because this takes too many steps. Ask for less at once.\n" + link, "cancelled", nil
+	return "I stop here, because this takes too many steps. Ask me for one thing at a time.\n" + link, "cancelled", nil
 }
 
 // ask sends the talk to the model. The answer has a text, or tools that the

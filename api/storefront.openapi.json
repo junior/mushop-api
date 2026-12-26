@@ -524,9 +524,8 @@
       "Settings": {
         "type": "object",
         "description": "Settings of the pages.",
-        "required": ["helper"],
         "properties": {
-          "helper": {"type": "string", "description": "The address of the page with the shop's helper."},
+          "chat": {"type": "string", "enum": ["rules", "agent"], "description": "Who answers in the chat with the shop's helper: a few rules, or an AI agent. Missing if there is no helper, or if the shop does not know its own address."},
           "guest": {
             "type": "object",
             "description": "A sample customer that everybody can use, missing if a service knows the customers.",

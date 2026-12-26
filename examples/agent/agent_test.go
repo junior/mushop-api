@@ -41,7 +41,7 @@ func TestFromAQuestionToAList(t *testing.T) {
 	behind := httptest.NewServer(agent{shop: shop{front.URL + "/api/ucp/mcp", front.Client()}}.handler())
 	defer behind.Close()
 	address, _ := url.Parse(behind.URL)
-	mux.Handle("POST /api/helper", web.Own(helper.Agent(address, 10)))
+	mux.Handle("POST /api/helper", web.Own(helper.Agent(address, 100)))
 	ask := func(talk ...string) string {
 		res, err := http.Post(front.URL+"/api/helper", "application/json", strings.NewReader(question(talk...)))
 		if err != nil {
@@ -77,6 +77,23 @@ func TestFromAQuestionToAList(t *testing.T) {
 	}
 	if got := ask("picnic placemat", "I found this", "I take it"); !strings.Contains(got, "is sold out.") || strings.Contains(got, "http") {
 		t.Error(got)
+	}
+	for _, sentence := range []string{"How long does it take?", "What is in my cart", "And when do I get the first one?", "Should I take it?", "which one should I take",
+		"Is the first one good for kittens?", "do I have to take both", "Can I put it into the dishwasher or into my cart?"} {
+		if got := ask("fountain", "I found this", sentence); got != help {
+			t.Errorf("%s: %s", sentence, got)
+		}
+		if got := ask("fountain", "I found this", sentence, help, "I take it"); !strings.Contains(got, "list with Babbling Brook Fountain") {
+			t.Errorf("after %s it has forgotten the fountain: %s", sentence, got)
+		}
+	}
+	for _, sentence := range []string{"Can I have the first one?", "could I take the first one, please?", "I take the first one"} {
+		if got := ask("fountain", "I found this", sentence); !strings.Contains(got, "list with Babbling Brook Fountain") {
+			t.Errorf("%s: %s", sentence, got)
+		}
+	}
+	if got := ask("fountain", "I found this", "Can I take the first one back?"); got != help {
+		t.Errorf("that is no wish: %s", got)
 	}
 	if got := ask("fountain", "I found this", "I take the third one"); got != help {
 		t.Errorf("there is no third one: %s", got)

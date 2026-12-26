@@ -1,6 +1,7 @@
 package web
 
 import (
+	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
@@ -31,16 +32,41 @@ func (a Address) Of(r *http.Request) (address string, known bool) {
 // is then the same site.
 func (a Address) KnownOrigin(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if origin := r.Header.Get("Origin"); origin != "" {
-			u, err := url.Parse(origin)
-			shop := err == nil && (isLocal(u.Host) || a.Set != nil && u.Scheme == a.Set.Scheme && u.Host == a.Set.Host)
-			if !shop {
-				Refuse(w, http.StatusForbidden, "This request came from a page that is not the shop's. If it is, set MUSHOP_PUBLIC_URL to its address.")
-				return
-			}
+		if origin := r.Header.Get("Origin"); origin != "" && !a.isShop(origin) {
+			slog.WarnContext(r.Context(), "a page that is not the shop's was refused. If it is, set MUSHOP_PUBLIC_URL to its address", "page", origin[:min(200, len(origin))])
+			Refuse(w, http.StatusForbidden, "This request came from a page that is not the shop's. If it is, set MUSHOP_PUBLIC_URL to its address.")
+			return
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// KnownPage reports whether KnownOrigin lets the page pass that has sent r. A
+// browser sends no Origin with a request that only reads, but it says from where
+// it comes.
+func (a Address) KnownPage(r *http.Request) bool {
+	page, known := a.Of(r)
+	if from := r.Referer(); from != "" {
+		known = a.isShop(from)
+		if u, err := url.Parse(from); err == nil {
+			page = u.Scheme + "://" + u.Host // what somebody has read there is not for the log
+		}
+	}
+	if !known {
+		NoChat(r, page)
+	}
+	return known
+}
+
+// NoChat tells whoever runs the shop why there is no chat at this address.
+func NoChat(r *http.Request, page string) {
+	slog.WarnContext(r.Context(), "a page that is not the shop's has no chat. If it is, set MUSHOP_PUBLIC_URL to its address", "page", page[:min(200, len(page))])
+}
+
+// isShop reports whether an address is one of the shop.
+func (a Address) isShop(address string) bool {
+	u, err := url.Parse(address)
+	return err == nil && (isLocal(u.Host) || a.Set != nil && u.Scheme == a.Set.Scheme && u.Host == a.Set.Host)
 }
 
 func isLocal(host string) bool {
