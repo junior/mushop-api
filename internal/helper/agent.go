@@ -54,7 +54,7 @@ func passOn(agent *url.URL, runs int, network http.RoundTripper) web.Handler {
 			return nil
 		}
 		if !today.take(runs) {
-			web.Refuse(w, http.StatusTooManyRequests, "There were enough questions for today. Try again tomorrow.")
+			web.Refuse(w, http.StatusTooManyRequests, "The helper has answered as many questions as it may today. Try again tomorrow.")
 			return nil
 		}
 		begun, err := relay(w, r, agent, body, network)
@@ -62,12 +62,15 @@ func passOn(agent *url.URL, runs int, network http.RoundTripper) web.Handler {
 			return nil
 		}
 		slog.WarnContext(r.Context(), "the helper's agent failed", "error", err)
-		const sorry = "The helper does not answer. Try again later."
-		if begun {
-			send(w, event{"type": "RUN_ERROR", "message": sorry, "code": "helper_unavailable"})
-		} else {
-			web.Refuse(w, http.StatusBadGateway, sorry)
+		if !begun {
+			web.Refuse(w, http.StatusBadGateway, "The helper does not answer. Try again later.")
+			return nil
 		}
+		message := "The helper could not finish its answer. Try again later."
+		if errors.Is(err, context.DeadlineExceeded) {
+			message = "The helper took too long. Try again with a simpler question."
+		}
+		send(w, event{"type": "RUN_ERROR", "message": message, "code": "helper_unavailable"})
 		return nil
 	}
 }
@@ -103,7 +106,11 @@ func relay(w http.ResponseWriter, r *http.Request, agent *url.URL, body []byte, 
 	}
 
 	var data jsontext.Value // of the event that is being read
-	lines := bufio.NewScanner(io.LimitReader(resp.Body, longest))
+	lines := bufio.NewScanner(io.LimitReader(&source{resp.Body, func() {
+		if begun {
+			http.NewResponseController(w).Flush()
+		}
+	}}, longest))
 	lines.Buffer(nil, largest)
 	for lines.Scan() {
 		if part, ok := bytes.CutPrefix(lines.Bytes(), []byte("data:")); ok {
@@ -138,6 +145,19 @@ func relay(w http.ResponseWriter, r *http.Request, agent *url.URL, body []byte, 
 		return begun, web.Reason(err)
 	}
 	return begun, errors.New("its answer has no end, or is too long")
+}
+
+// source is what an agent sends. A read can wait for more, so before it
+// everything that is there leaves for the visitor. Events that come together
+// leave together, so a browser has less to do.
+type source struct {
+	io.Reader
+	flush func()
+}
+
+func (s *source) Read(p []byte) (int, error) {
+	s.flush()
+	return s.Reader.Read(p)
 }
 
 // day counts what was used on one day.
