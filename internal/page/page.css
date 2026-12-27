@@ -1,19 +1,23 @@
 /* The first color of each pair is for light screens, the second for dark ones. */
 :root {
   color-scheme: light dark;
-  --page: light-dark(#fbf4ea, #16191e);
-  --card: light-dark(#ffffff, #20252d);
-  --well: light-dark(#f7f1e8, #181c22);
-  --line: light-dark(#e6d9c6, #3a424e);
-  --ink: light-dark(#23272f, #f2ede5);
-  --soft: light-dark(#5b616d, #b3bac5);
-  --main: light-dark(#1f5f7a, #8ecbe1);
-  --on-main: light-dark(#ffffff, #10222b);
-  --orange: light-dark(#a8480a, #f5a662);
-  --good: light-dark(#255f39, #a3dcb2);
-  --on-good: light-dark(#e1f2e6, #1d3727);
+  --page: light-dark(#fffcf7, #0f1a20);
+  --card: light-dark(#ffffff, #182830);
+  --well: light-dark(#f6f0e6, #13222a);
+  --line: light-dark(#ebe1d2, #29404b);
+  --edge: light-dark(#8a8172, #708995); /* of a field */
+  --ink: light-dark(#1c2530, #f5f0e7);
+  --soft: light-dark(#5c6570, #a8b7bd);
+  --main: light-dark(#14566c, #8fd3e6);
+  --tint: light-dark(#e2eef1, #213d49);
+  --deep: light-dark(#14485a, #17414f); /* for white words */
+  --accent: light-dark(#ffad4f, #ffb35c);
+  --on-accent: #2b1703;
+  --orange: light-dark(#a8480a, #ffb35c);
+  --good: light-dark(#1f6240, #a3dcb2);
+  --on-good: light-dark(#dff2e6, #1b3a2b);
   --bad: light-dark(#9a291d, #f8b2a8);
-  --on-bad: light-dark(#fce7e3, #46221d);
+  --on-bad: light-dark(#fce7e3, #47251f);
 }
 
 * { box-sizing: border-box; margin: 0; }
@@ -22,12 +26,13 @@ header, footer { padding: 1.25rem; text-align: center; text-wrap: balance; }
 main { flex: 1; width: 100%; margin: 0 auto; padding: 0 1.25rem 1rem; }
 footer, .soft { color: var(--soft); font-size: .9375rem; }
 
-h1, h2, h3, header, .button { font-family: ui-rounded, system-ui, sans-serif; line-height: 1.25; text-wrap: balance; }
+h1, h2, h3, header, .button { line-height: 1.25; text-wrap: balance; }
+h1, h2, h3, header { font-weight: 750; letter-spacing: -.02em; }
 p { text-wrap: pretty; }
 h1 { font-size: 1.75rem; }
 h2 { font-size: 1.375rem; }
 h3 { font-size: 1.0625rem; }
-header a { color: inherit; font-size: 1.5rem; font-weight: 600; text-decoration: none; }
+header a { color: inherit; font-size: 1.5rem; text-decoration: none; }
 header b { color: var(--orange); font-weight: inherit; }
 .lead { font-size: 1.125rem; }
 code { border-radius: .375rem; padding: .0625rem .3125rem; background: var(--well); font: .875em/1.5 ui-monospace, monospace; overflow-wrap: anywhere; user-select: all; }
@@ -36,8 +41,11 @@ code { border-radius: .375rem; padding: .0625rem .3125rem; background: var(--wel
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 1.25rem; padding: 1.75rem 1.5rem; }
 .card > * + *, .hello > * + *, form > * + * { margin-top: 1rem; }
 
-.button { display: inline-block; border: 2px solid var(--main); border-radius: .75rem; padding: .75rem 1.5rem; background: var(--main); color: var(--on-main); font-size: 1.0625rem; font-weight: 600; text-decoration: none; cursor: pointer; }
-.second { background: none; color: var(--main); }
+/* The border is for contrast themes, which show it and no background. */
+.button, .examples button { border: 1px solid transparent; border-radius: 99rem; background: var(--tint); color: var(--main); font: inherit; font-weight: 650; text-decoration: none; cursor: pointer; }
+.button { display: inline-block; padding: .75rem 1.5rem; }
+.button:not(.second) { background: var(--accent); color: var(--on-accent); }
+:is(.button, .examples button):hover { box-shadow: inset 0 0 0 9rem light-dark(rgb(0 0 0 / .06), rgb(255 255 255 / .12)); }
 .note, .good, .bad { display: inline-block; border-radius: 1rem; padding: .125rem .625rem; background: var(--well); font-size: .875rem; font-style: normal; font-weight: 600; }
 .good { background: var(--on-good); color: var(--good); }
 .bad { background: var(--on-bad); color: var(--bad); }
@@ -75,7 +83,7 @@ dt .soft { display: block; }
 .steps, .parts { display: grid; gap: 1.5rem; list-style: none; padding: 0; }
 .steps { counter-reset: step; }
 .steps h3 { display: flex; align-items: center; gap: .75rem; margin-bottom: .5rem; }
-.steps h3::before { counter-increment: step; content: counter(step); flex: none; width: 2rem; border-radius: 50%; background: var(--main); color: var(--on-main); line-height: 2rem; text-align: center; }
+.steps h3::before { counter-increment: step; content: counter(step); flex: none; width: 2rem; border-radius: 50%; background: var(--accent); color: var(--on-accent); line-height: 2rem; text-align: center; }
 .steps code { display: block; margin: .5rem 0; border-radius: .625rem; padding: .625rem .875rem; }
 .parts { grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: 1rem; }
 .parts li { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: .5rem; border: 1px solid var(--line); border-radius: .75rem; padding: 1rem; }
@@ -87,7 +95,7 @@ dt .soft { display: block; }
 #talk { display: flex; flex-direction: column; align-items: flex-start; gap: .625rem; margin-bottom: auto; }
 #talk > * { max-width: 92%; border-radius: 1rem; padding: .5rem .875rem; background: var(--card); overflow-wrap: anywhere; }
 #talk > p { white-space: pre-wrap; }
-#talk .question { align-self: flex-end; background: var(--main); color: var(--on-main); }
+#talk .question { align-self: flex-end; background: var(--deep); color: #fff; }
 #talk .trouble { background: var(--on-bad); color: var(--bad); }
 #talk .call { background: none; border: 1px dashed var(--line); color: var(--soft); font: .8125rem/1.5 ui-monospace, monospace; }
 #talk .button { display: block; width: fit-content; margin: .5rem 0 .25rem; padding: .375rem 1rem; }
@@ -99,9 +107,9 @@ pre:empty { display: none; }
 
 label { display: block; font-weight: 600; }
 .examples, .field { display: flex; flex-wrap: wrap; gap: .5rem; }
-.examples button { border: 1px solid var(--main); border-radius: 2rem; padding: .5rem 1rem; background: none; color: var(--main); font: inherit; font-size: .9375rem; cursor: pointer; }
+.examples button { padding: .5rem 1rem; font-size: .9375rem; }
 form > .field { margin-top: .375rem; }
-input { flex: 1 1 8rem; min-width: 0; border: 1px solid var(--soft); border-radius: .75rem; padding: .625rem .875rem; background: var(--card); color: inherit; font: inherit; }
+input { flex: 1 1 8rem; min-width: 0; border: 1px solid var(--edge); border-radius: .75rem; padding: .625rem .875rem; background: var(--card); color: inherit; font: inherit; }
 
 @media (min-width: 56rem) {
   .start { grid-template-columns: 1fr 1fr; gap: 2.5rem 3rem; }
