@@ -116,7 +116,7 @@ MUSHOP_HELPER=http://agent:8090 docker compose --profile agent up
 ```
 
 Its [README](../examples/agent/README.md) says how to start it without Docker, and how to connect a
-model.
+model. [kubernetes.md](kubernetes.md#a-language-model-behind-the-chat) has it in a cluster.
 
 ## Other frameworks
 

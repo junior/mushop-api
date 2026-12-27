@@ -29,13 +29,12 @@ It is a demo: nothing is paid and nothing is sent. Do not use a real password, c
 docker compose up
 ```
 
-The first time, this builds two images and takes a few minutes. Then open http://localhost:8080 and
-sign in as `coolcat` with the password `coolcat`, or register somebody new.
+The first time, this downloads two small images. Then open http://localhost:8080 and sign in as `coolcat`
+with the password `coolcat`, or register somebody new.
 At the bottom right of every page you can ask the helper of the shop.
 http://localhost:8080/api/ shows what is running, and has the helper, too. If port 8080 is taken:
 `PORT=9000 docker compose up`. To remove the containers again, use the same command with `down` in place
-of `up`. After a `git pull`, start it once with `docker compose up --build`, or you still get the program
-from before.
+of `up`.
 
 Without the pages, Go alone is enough:
 
@@ -64,7 +63,7 @@ claude mcp add --transport http mushop http://localhost:8080/api/ucp/mcp
 ```
 
 Then ask it: "Find a brush under 15 dollars and put together a purchase for me." It answers with a
-link. You open it, put the things into your cart, and order them yourself. An assistant cannot order.
+link. You open it, put the things into your cart, and order them yourself. No tool of the shop can order.
 
 The shop follows the Universal Commerce Protocol (UCP), so other assistants and programs find their way
 too. More about this in [docs/assistants.md](docs/assistants.md).
@@ -89,12 +88,49 @@ not in it: `POST /api/helper` speaks AG-UI, see [docs/helper.md](docs/helper.md)
 
 The helper of the shop follows a few rules and is no AI. `MUSHOP_HELPER` puts a real agent in its place,
 written with any framework that speaks [AG-UI](https://github.com/ag-ui-protocol/ag-ui). See
-[docs/helper.md](docs/helper.md).
+[docs/helper.md](docs/helper.md). You can begin with [the example](examples/agent): it takes any language
+model with an OpenAI-compatible address.
 
 ## Run it in a cluster
 
-[docs/kubernetes.md](docs/kubernetes.md) goes from an empty cluster to the shop, with its parts as
-services, and to a gateway that decides which tools an assistant may use.
+```sh
+kubectl apply -k "https://github.com/junior/mushop-api/deploy/kubernetes/base?ref=v0.1.0"
+kubectl -n mushop wait --for=condition=Available deployment --all --timeout=5m
+kubectl -n mushop port-forward service/mushop-api 8080:80
+```
+
+[docs/kubernetes.md](docs/kubernetes.md) goes on from there: with your own images, a language model behind
+the chat, the parts as services, and a gateway that decides which tools an assistant may use.
+
+## Make your own images
+
+After a change to the program, this builds it and starts the shop with it:
+
+```sh
+docker compose up --build
+```
+
+`STOREFRONT=../mushop-storefront docker compose up --build` takes the pages from your checkout of the
+storefront as well. `docker compose pull` brings the published images back.
+
+To push both images to a registry of yours, give them names of yours:
+
+```sh
+REGISTRY=docker.io/you TAG=1.0 docker compose build --push
+```
+
+Such images fit the processor of the machine that builds them. If they have to run on another one, say so:
+`DOCKER_DEFAULT_PLATFORM=linux/amd64` in front makes them for most clusters, also on a Mac with Apple
+silicon.
+
+GitHub can do it for you, for both processors. Fork this repository and switch on its workflows under
+"Actions". Then push a tag with the newest version in [CHANGELOG.md](CHANGELOG.md) and a word of yours,
+like `v0.1.0-mine.1`, and the image is `ghcr.io/your-name/mushop-api:0.1.0-mine.1`. It comes only if all
+tests pass. If others cannot get it, make it public in its settings on GitHub. The pages have
+[the same in their repository](https://github.com/junior/mushop-storefront#make-your-own-image).
+
+GitHub signs where our images come from. This checks it:
+`gh attestation verify oci://ghcr.io/junior/mushop-api:latest --repo junior/mushop-api`
 
 ## Settings
 

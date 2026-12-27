@@ -6,8 +6,7 @@
 # together. To allow another tool, repeat the last match with its name.
 # tools/list still names all of them, because the program does not know this rule.
 #
-# With or without this file, only a person can order: the program itself has no
-# tool for it.
+# With or without this file, no tool of the shop can order.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:

@@ -1,0 +1,17 @@
+# An AI agent answers in the chat, on top of base or split. It is the one in
+# examples/agent, with a language model of yours:
+#
+#   kubectl -n mushop create secret generic mushop-model --from-env-file=model.env
+#   kubectl -n mushop create configmap mushop-address --from-literal=url=http://localhost:8080
+#   kubectl apply -k deploy/kubernetes/helper
+#   kubectl -n mushop rollout restart deployment/mushop-api
+#
+# The address is the one where people open the shop. docs/kubernetes.md says what
+# is in model.env, and what an agent of your own needs.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: mushop
+resources:
+  - address.yaml
+  - agent.yaml
+  - network.yaml

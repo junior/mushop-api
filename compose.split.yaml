@@ -7,8 +7,7 @@
 # you see at once that a service answers. To use one of yours, write its address
 # into the environment of the shop.
 x-part: &part
-  image: ghcr.io/junior/mushop-api:0.1.0
-  pull_policy: never # the shop builds it
+  image: ${REGISTRY:-ghcr.io/junior}/mushop-api:${TAG:-0.1.0}
   networks: [parts]
   read_only: true
   cap_drop: [ALL]

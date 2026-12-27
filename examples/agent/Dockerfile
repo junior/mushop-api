@@ -1,5 +1,5 @@
-# "docker compose --profile agent up" builds this. By hand, from the top folder
-# of the repository: docker build -f examples/agent/Dockerfile .
+# To build it by hand, from the top folder of the repository:
+#   docker build -f examples/agent/Dockerfile .
 FROM --platform=$BUILDPLATFORM golang:1.27 AS build
 WORKDIR /src
 COPY go.mod ./
@@ -11,6 +11,10 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
 # No shell and no tools: the program, and the list of certificate authorities,
 # without which it could not check the https address of a model.
 FROM scratch
+LABEL org.opencontainers.image.title="mushop-agent" \
+      org.opencontainers.image.description="An example of an AI agent that answers in the chat of MuShop" \
+      org.opencontainers.image.source="https://github.com/junior/mushop-api" \
+      org.opencontainers.image.licenses="Apache-2.0"
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY LICENSE /licenses/mushop-api
 # Parts of Go are in the program, and its license asks for this copy.

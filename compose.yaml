@@ -1,9 +1,12 @@
 # The whole shop: docker compose up
 # Then open http://localhost:8080. If that port is taken: PORT=9000 docker compose up
 #
-# The first start builds both images, because none is published yet. That needs
-# the internet and a few minutes. Later starts need neither. After a git pull
-# or a change to the program: docker compose up --build
+# This takes the published images. After a change to the program, build yours:
+#   docker compose up --build
+# With your own pages, too, from a checkout of the storefront:
+#   STOREFRONT=../mushop-storefront docker compose up --build
+# Into a registry of yours:
+#   REGISTRY=docker.io/you TAG=1.0 docker compose build --push
 name: mushop
 
 x-locked: &locked
@@ -14,9 +17,8 @@ x-locked: &locked
 services:
   shop:
     <<: *locked
-    image: ghcr.io/junior/mushop-api:0.1.0
-    build: .
-    pull_policy: never
+    image: ${REGISTRY:-ghcr.io/junior}/mushop-api:${TAG:-0.1.0}
+    build: {context: ., args: {VERSION: "${TAG:-dev}"}}
     ports: ["127.0.0.1:${PORT:-8080}:8080"] # for this machine only
     environment:
       MUSHOP_STOREFRONT: http://storefront:8080
@@ -34,9 +36,10 @@ services:
 
   storefront:
     <<: *locked
-    image: ghcr.io/junior/mushop-storefront:3.2.0
-    build: https://github.com/junior/mushop-storefront.git#1f0c1ba0f322d2c0af8390da99d2888eaf2dd611
-    pull_policy: never
+    image: ${REGISTRY:-ghcr.io/junior}/mushop-storefront:${TAG:-3.2.1}
+    build:
+      context: ${STOREFRONT:-https://github.com/junior/mushop-storefront.git#v3.2.1}
+      args: {version: "${TAG:-}"}
     tmpfs: [/tmp]
 
   # An example of an agent that answers as the shop's helper:
@@ -46,6 +49,7 @@ services:
   agent:
     <<: *locked
     profiles: [agent]
+    image: ${REGISTRY:-ghcr.io/junior}/mushop-agent:${TAG:-0.1.0}
     build: {context: ., dockerfile: examples/agent/Dockerfile}
     environment:
       MUSHOP_MCP: http://shop:8080/api/ucp/mcp
