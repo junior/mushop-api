@@ -5,17 +5,20 @@ program. By itself it is a whole demo shop for cats: products with pictures, car
 all made up. Every part of it can be answered by a service of yours instead, and AI assistants can
 shop in it too.
 
-![A talk with the helper of the shop, and the list that it made for a person](docs/shop.png)
+![A talk with the helper of the shop, and the list that it made for a person](docs/shop.jpg)
 
 ```mermaid
 flowchart LR
-  people([People]) -->|pages| shop
-  agents([AI assistants]) -->|UCP, over MCP or HTTP| shop
+  people([People]) --> shop
+  assistants([AI assistants]) -->|UCP, over MCP or HTTP| shop
   shop[mushop-api<br>the rules of the shop]
+  shop --> pages[storefront<br>the pages]
   shop --> catalogue[catalogue<br>sample or service]
   shop --> cart[cart<br>sample or service]
   shop --> customer[customer<br>sample or service]
   shop --> order[order<br>sample or service]
+  shop -->|AG-UI| helper[helper<br>sample or AI agent]
+  helper -->|MCP| shop
 ```
 
 It is a demo: nothing is paid and nothing is sent. Do not use a real password, card or address.

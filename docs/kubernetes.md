@@ -21,7 +21,7 @@ so the first command builds both, under the names that the files use.
 docker compose build
 kind create cluster --name mushop
 kind load docker-image --name mushop \
-  ghcr.io/junior/mushop-api:0.1.0 ghcr.io/junior/mushop-storefront:3.1.1
+  ghcr.io/junior/mushop-api:0.1.0 ghcr.io/junior/mushop-storefront:3.2.0
 kubectl apply -k deploy/kubernetes/base
 kubectl -n mushop wait --for=condition=Available deployment --all
 kubectl -n mushop port-forward service/mushop-api 8080:80
