@@ -113,7 +113,7 @@ tool in the headers of each call, and the shop refuses a call whose headers and 
 - Whoever reaches the Service in another way can use all tools.
 - A call that is not allowed ends with status 500, because a route has no better way to say no.
 
-With or without this route, only a person can order: no assistant has a tool for it.
+With or without this route, no tool of the shop can order.
 
 ## What was tried
 

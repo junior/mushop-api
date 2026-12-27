@@ -64,7 +64,7 @@ claude mcp add --transport http mushop http://localhost:8080/api/ucp/mcp
 ```
 
 Then ask it: "Find a brush under 15 dollars and put together a purchase for me." It answers with a
-link. You open it, put the things into your cart, and order them yourself. An assistant cannot order.
+link. You open it, put the things into your cart, and order them yourself. No tool of the shop can order.
 
 The shop follows the Universal Commerce Protocol (UCP), so other assistants and programs find their way
 too. More about this in [docs/assistants.md](docs/assistants.md).
