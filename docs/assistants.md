@@ -79,7 +79,7 @@ A checkout is a list that waits for a person:
 | `status` | What it means |
 |---|---|
 | `requires_escalation` | A person has to go on. `continue_url` is the link for them. |
-| `incomplete` | Something is sold out. The messages say which line, and the assistant can change it. |
+| `incomplete` | There is not enough of something. The messages say which line, and the assistant can change it. |
 | `completed` | The person has ordered. The answer has the number of the order. |
 | `canceled` | It has ended. The person may have ordered these things or others. |
 
@@ -88,7 +88,8 @@ and nothing is shipped.
 
 A checkout ends a day after its last change. When the person has taken the things into their own cart,
 the assistant can no longer change them. If the person then orders something else instead, the
-checkout becomes `canceled`, and the assistant learns nothing about the other order.
+checkout becomes `canceled`, and the assistant learns nothing about the other order. But if they have
+signed out before, or order in another browser, it stays as it was.
 
 An assistant that is not sure whether a call arrived can send it again with the same idempotency key.
 It gets the same answer, and nothing happens twice. The key is a new random UUID for each call, in the

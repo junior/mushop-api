@@ -31,7 +31,8 @@ sign in as `coolcat` with the password `coolcat`, or register somebody new.
 At the bottom right of every page you can ask the helper of the shop.
 http://localhost:8080/api/ shows what is running, and has the helper, too. If port 8080 is taken:
 `PORT=9000 docker compose up`. To remove the containers again, use the same command with `down` in place
-of `up`.
+of `up`. After a `git pull`, start it once with `docker compose up --build`, or you still get the program
+from before.
 
 Without the pages, Go alone is enough:
 

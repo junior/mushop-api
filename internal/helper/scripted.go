@@ -225,7 +225,7 @@ const (
 )
 
 // offer says what there is. If it is only one, and the visitor wants to have
-// it, it is on a list at once.
+// it, it is on a list at once. But "I take it for $6" does not name a thing.
 func (h *helper) offer(ctx context.Context, q question) (string, error) {
 	all := q
 	all.words = slices.Concat(q.occasions, q.words)
@@ -245,7 +245,7 @@ func (h *helper) offer(ctx context.Context, q question) (string, error) {
 	inName := func(p shop.Product) bool {
 		return slices.ContainsFunc(shop.Words(p.Title), func(w string) bool { return places[w] == q.place })
 	}
-	if q.has(take) && len(products) == 1 && inName(products[0]) && (how == inFull || how == mostly && !q.several && !q.question) {
+	if q.has(take) && len(q.words) > 0 && len(products) == 1 && inName(products[0]) && (how == inFull || how == mostly && !q.several && !q.question) {
 		return h.list(ctx, q, products, map[string]int{products[0].ID: q.number})
 	}
 	first, last := "I found this:", "To have one on a list, say for example: I take the first one"

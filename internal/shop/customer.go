@@ -23,7 +23,7 @@ func (s *Shop) Register(ctx context.Context, n NewCustomer) (Customer, error) {
 	case strings.ContainsRune(n.Username, ':'):
 		// A browser signs in with "name:password", and the first colon ends the name.
 		return Customer{}, problem(Invalid, "A user name must not contain a colon.")
-	case n.Password == "" || len(n.Password) > 256:
+	case n.Password == "" || utf8.RuneCountInString(n.Password) > 256:
 		return Customer{}, problem(Invalid, "Choose a password with 1 to 256 characters.")
 	}
 	return s.Customers.Register(ctx, n)

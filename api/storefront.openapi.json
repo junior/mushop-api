@@ -116,7 +116,7 @@
       },
       "delete": {
         "operationId": "emptyCart",
-        "summary": "Takes everything out of the cart, if there is something in it.",
+        "summary": "Takes everything out of the cart, if there is something in it. The cart also forgets which lists of AI assistants went into it.",
         "responses": {
           "200": {"$ref": "#/components/responses/CartChanged"},
           "400": {"$ref": "#/components/responses/Invalid"},
@@ -525,7 +525,7 @@
         "type": "object",
         "description": "Settings of the pages.",
         "properties": {
-          "chat": {"type": "string", "enum": ["rules", "agent"], "description": "Who answers in the chat with the shop's helper: a few rules, or an AI agent. Missing if there is no helper, or if the shop does not know its own address."},
+          "chat": {"type": "string", "enum": ["rules", "agent"], "description": "Who answers in the chat with the shop's helper: a few rules, or an AI agent. Missing if there is no helper, or if the page has another address than the one that the shop knows as its own."},
           "guest": {
             "type": "object",
             "description": "A sample customer that everybody can use, missing if a service knows the customers.",

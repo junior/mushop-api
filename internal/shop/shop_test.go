@@ -62,6 +62,16 @@ func TestSumsAddUp(t *testing.T) {
 	}
 }
 
+func TestAmountsAreWrittenForPeople(t *testing.T) {
+	for amount, want := range map[shop.Cents]string{
+		0: "$0.00", 5: "$0.05", 9_40: "$9.40", 999_99: "$999.99", 1_000_00: "$1,000.00", 10_009_40: "$10,009.40", 1_234_567_89: "$1,234,567.89",
+	} {
+		if got := amount.Dollars(); got != want {
+			t.Errorf("got %s, want %s", got, want)
+		}
+	}
+}
+
 func TestShippingIsFreeForVeryLargeOrders(t *testing.T) {
 	s, cart := sample.New(), shop.NewCartID()
 	products, err := s.Search(t.Context(), shop.Query{})
@@ -647,6 +657,7 @@ func TestFormsAreChecked(t *testing.T) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
+	good.Password = strings.Repeat("\u00fc", 256) // characters count, not bytes
 	c, err := s.Register(t.Context(), good)
 	must(t, err)
 	for number, want := range map[string]string{"4111-1111-1111-1234": "1234", "42": "0042", "visa": "0000"} {

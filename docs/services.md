@@ -109,7 +109,8 @@ until there is no `next`, for at most 100 pages.
 **Time and size have limits.** The shop waits 2 seconds, but 5 for customers and for placing an order.
 A list has 2 seconds for all its pages together. JSON can have 4 MB, and a picture 8 MB and 30 seconds.
 After a failed connection or a 502, 503 or 504 the shop asks once more, but not to save a cart and not
-for customers. A redirect is no answer.
+for customers. A `GET` can come one time more than that, if an open connection ends just then. A
+redirect is no answer.
 
 **Texts are not endless.** Names, a city and a country come with at most 64 characters, a street with 128,
 an e-mail address with 254, a house number and a postcode with 16, and an expiry date with 7.
