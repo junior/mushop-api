@@ -10,6 +10,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"strconv"
 	"time"
 )
 
@@ -68,8 +69,14 @@ type Orders interface {
 // Cents is an amount of money in US cents.
 type Cents int64
 
-// Dollars writes an amount for people, like $7.50.
-func (c Cents) Dollars() string { return fmt.Sprintf("$%d.%02d", c/100, c%100) }
+// Dollars writes an amount for people, like $7.50 or $1,234.50.
+func (c Cents) Dollars() string {
+	whole := strconv.Itoa(int(c / 100))
+	for i := len(whole) - 3; i > 0; i -= 3 {
+		whole = whole[:i] + "," + whole[i:]
+	}
+	return fmt.Sprintf("$%s.%02d", whole, c%100)
+}
 
 // Currency is the only one this shop knows.
 const Currency = "USD"

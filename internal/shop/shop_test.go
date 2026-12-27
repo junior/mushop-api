@@ -62,6 +62,16 @@ func TestSumsAddUp(t *testing.T) {
 	}
 }
 
+func TestAmountsAreWrittenForPeople(t *testing.T) {
+	for amount, want := range map[shop.Cents]string{
+		0: "$0.00", 5: "$0.05", 9_40: "$9.40", 999_99: "$999.99", 1_000_00: "$1,000.00", 10_009_40: "$10,009.40", 1_234_567_89: "$1,234,567.89",
+	} {
+		if got := amount.Dollars(); got != want {
+			t.Errorf("got %s, want %s", got, want)
+		}
+	}
+}
+
 func TestShippingIsFreeForVeryLargeOrders(t *testing.T) {
 	s, cart := sample.New(), shop.NewCartID()
 	products, err := s.Search(t.Context(), shop.Query{})
