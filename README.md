@@ -100,7 +100,8 @@ kubectl -n mushop port-forward service/mushop-api 8080:80
 ```
 
 [docs/kubernetes.md](docs/kubernetes.md) goes on from there: with your own images, a language model behind
-the chat, the parts as services, and a gateway that decides which tools an assistant may use.
+the chat, the parts as services, and a gateway that decides which tools an assistant may use. If you like
+Helm better, [its chart](https://github.com/junior/mushop-helm) starts the same.
 
 ## Make your own images
 
