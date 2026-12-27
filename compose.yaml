@@ -2,8 +2,8 @@
 # Then open http://localhost:8080. If that port is taken: PORT=9000 docker compose up
 #
 # The first start builds both images, because none is published yet. That needs
-# the internet and a few minutes. Later starts need neither. After a change to
-# the program: docker compose up --build
+# the internet and a few minutes. Later starts need neither. After a git pull
+# or a change to the program: docker compose up --build
 name: mushop
 
 x-locked: &locked

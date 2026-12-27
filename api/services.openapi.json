@@ -3,7 +3,7 @@
   "info": {
     "title": "MuShop: the services behind the shop",
     "version": "1.0.0",
-    "description": "The tag of a call is the part of the shop that a service answers, and its path begins at the address of that service.",
+    "description": "The tag of a call is the part of the shop that a service answers, and its path begins at the address of that service. The shop asks as it stands here. How a service refuses anything else is its own business.",
     "license": {"name": "Apache License 2.0", "identifier": "Apache-2.0"}
   },
   "servers": [{"url": "http://localhost:9000"}],
