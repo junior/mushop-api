@@ -81,12 +81,13 @@ var (
 )
 
 const (
-	amount = `(\d{1,9}(?:[.,]\d\d?)?)`
-	start  = `(^|[^-\w])` // the 301 of "MU-301" is no price
-	count  = `(\d{1,9}|two|three|four|five|six)`
-	date   = `[1-5](?:st|nd|rd|th)` // or a place in a list
-	nth    = `(first|second|third|fourth|fifth|` + date + `|number (?:\d|one|two|three|four|five))\b`
-	month  = `(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)`
+	amount   = `(\d{1,9}(?:[.,]\d\d?)?)`
+	start    = `(^|[^-\w])` // the 301 of "MU-301" is no price
+	count    = `(\d{1,9}|two|three|four|five|six)`
+	date     = `[1-5](?:st|nd|rd|th)` // or a place in a list
+	nth      = `(first|second|third|fourth|fifth|` + date + `|number (?:\d|one|two|three|four|five))\b`
+	month    = `(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)`
+	fewWords = `two|three|four|five|six|seven|eight|nine|ten|eleven|twelve`
 
 	// In between, "1 and 3" are places in a list: "I take 1 and 3, please". Elsewhere they can be anything: "cats, ages 1 and 3".
 	before = `(^|\b(?:take|buy|order|add|put|want|like|have|get|please|yes|ok|numbers?),? )`
@@ -96,6 +97,8 @@ const (
 var (
 	price = regexp.MustCompile(`\$ ?` + amount)
 	limit = regexp.MustCompile(`(?:under|below|than|up to|at most|max) ` + amount)
+	// under ten dollars
+	inWords = regexp.MustCompile(`\b(under|below|over|above|than|up to|at most|max) (` + fewWords + `)( (?:dollars?|bucks|euros?))\b`)
 
 	// the first one, 2 of the second and the third one
 	single   = regexp.MustCompile(nth + `(?: times (\w+))?(?: ones?)?(?:[ ,]+(?:(\w+) pieces|pieces (\d+)))?`)
@@ -110,7 +113,7 @@ var (
 	// can you make it 2, can I have the second one: these sound like questions, but ask for something
 	begging = regexp.MustCompile(`\b(?:can|could) you\b|\b(?:can|could|may) (?:i|we) (?:please |also |just )?(?:have|get)\b`)
 
-	several   = regexp.MustCompile(`\band (?:also )?(?:an?|the|some|one|two|three|\d)\b`)
+	several   = regexp.MustCompile(`\band (?:also )?(?:an?|the|some|\d+|one|` + fewWords + `|\w+teen|(?:twen|thir|for|fif|six|seven|eigh|nine)ty)\b`)
 	adds      = regexp.MustCompile(`^and\b|\b(?:add|another|more|also|too|as well|back|again)\b`)
 	takesOff  = regexp.MustCompile(`\bundo (?:it|this|that)\b`)
 	thousands = regexp.MustCompile(`\d(?:[,.'\x{2019}]\d{3})+`) // 1,000 and 1.000 and 1'000
@@ -126,13 +129,26 @@ var oneWay = []struct {
 	to   string
 }{
 	{regexp.MustCompile(` ?& ?`), ` and `},
+	// before 10:30 pm: a time
+	{regexp.MustCompile(`\b\d\d?:\d\d\b(?: ?[ap]\.?m\b)?`), ``},
+	// five dollars for shipping: these are no pieces
+	{regexp.MustCompile(`\b(?:between (?:` + fewWords + `) and |(?:` + fewWords + `) (?:to|or) )?(?:` + fewWords + `) (?:dollars?|bucks|euros?)\b`), ``},
+	// I take half a dozen: 6. But "one and a half dozen" is too much for rules.
+	{regexp.MustCompile(`\b(?:(?:one|two|three|\d) and a half|\d 1/2|\d[.,]\d) dozen\b`), `over`},
+	{regexp.MustCompile(`\b(take|buy|order|add|want|need|get|give me|make (?:it|that)) (?:a )?(?:half|1/2) (?:(?:of )?a )?dozen\b`), `$1 6`},
 	{regexp.MustCompile(` ?\* ?(\d)`), ` x $1`},
 	// the 22 cm one: the helper does not compare sizes
 	{regexp.MustCompile(`\bthe (?:one with )?\d{1,9}(?:[.,]\d+)? ?(?:kg|kilos?|g|grams?|cm|mm|ml|inch|lbs?|lit(?:er|re)s?)(?: ones?\b|\W*$)`), `over`},
+	// I take it if it is under 20 cm long: this names no other thing
+	{regexp.MustCompile(`\b(it(?: is|['\x{2019}]?s) (?:[a-z]+ ){0,2})\d{1,9}(?:[.,]\d+)? ?(?:cm|mm|inch(?:es)?) (?:long|wide|high|tall|deep)\b`), `$1`},
 	// for my 3 cats, 14 years old, 60 x 45 cm: these are no pieces. Kittens and liters are something to look for, too.
 	{regexp.MustCompile(`(^|[^-\w$])(?:(?:\d{1,9} ?(?:x|-|and|to) ?)*\d{1,9}(?:[.,]\d+)?|two|three|four|five|six)[ -]?(?:cats|(?:year|month|week|day|hour|minute)s?(?:[ -]old)?|times (?:a|per) (?:day|week)|kgs?|kilos?|g|grams?|cm|mm|ml|inch(?:es)?|lbs?|am|pm|(kittens?|lit(?:er|re)s?))([^-\w]|$)`), `$1$2$3`},
+	// under ten: this neither
+	{regexp.MustCompile(`\b(under|below) (?:` + fewWords + `)(?: dozen)?\b`), `$1`},
 	// the 60 x 45 mat, 60 x 45 is big enough, 100%: these neither. But "$10 x 12" are 12 pieces.
 	{regexp.MustCompile(`\b(an?|the) \d\d+ ?x ?\d\d+\b|(?:^|[ (])\d\d+ ?x ?\d\d+( (?:is|are|would|will))\b|\b\d+ ?%`), `$1$2`},
+	// 1.5 of them: nobody can have a part of a thing
+	{regexp.MustCompile(`(^|[^-\w$.,/])\d{1,9}\.\d (pieces?|of (?:them|these|those|the ` + nth + `))\b`), `${1}over $2`},
 	// 2 bags, 3 boxes of it: 2 pieces, 3 pieces of it
 	{regexp.MustCompile(count + ` (?:(?:bags?|packs?|packages?|packets?|units?)\b|(?:box(?:es)?|cans?|tins?|pouch(?:es)?|jars?|bottles?)( of)\b)`), `$1 pieces$2`},
 	// 2x, 2 times, x2: 2 pieces, but 60x45 is a size. The comma keeps "the first item 2 times" apart.
@@ -161,6 +177,8 @@ var oneWay = []struct {
 	{regexp.MustCompile(`(\$ ?` + amount + `) ?(?:-|to) ?` + amount), `$1 $$$3`},
 	// 5 to $10: $5 $10
 	{regexp.MustCompile(start + amount + `(?:-| ?(?:to|or) ?)\$`), `$1$$$2 $$`},
+	// I take 1.5, make it 2.5: a part of a thing again. But "I need 3.5 oz tins" is about tins.
+	{regexp.MustCompile(`(^|\b(?:take|buy|order|add|put|want|need|get|give me|make it|it to) )\d{1,9}[.,]\d` + behind), `${1}over$2`},
 	// I don't want it, I don't need the comb anymore: remove it
 	{regexp.MustCompile(`\bi (?:do not|don['\x{2019}]?t|no longer) (?:want|need) (?:(it|this|that|them|(?:the )?` + nth + `(?: one)?)(?: any ?more)?|(the [^,;.!?]+) any ?more)\W*$`), `remove $1$3`},
 	// I can't find a brush: that is no "no"
@@ -315,6 +333,11 @@ func (q question) has(m meaning) bool { return q.meaning&m != 0 }
 func understand(text string) question {
 	var q question
 	text = thousands.ReplaceAllStringFunc(strings.ToLower(text), signs.Replace)
+	// The rules for prices know digits only.
+	text = inWords.ReplaceAllStringFunc(text, func(found string) string {
+		part := inWords.FindStringSubmatch(found)
+		return part[1] + " " + strconv.Itoa(numbers[part[2]]) + part[3]
+	})
 	for _, step := range oneWay {
 		text = step.from.ReplaceAllString(text, step.to)
 	}

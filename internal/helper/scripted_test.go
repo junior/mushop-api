@@ -662,6 +662,36 @@ func TestTheListChangesOnlyIfItIsClear(t *testing.T) {
 		"a brush / the second one looks cheap, I want the first one": "1 x brush",
 		"a brush / I like the second one, so I take it":              "1 x slicker",
 		"the fountain / yes, that one":                               "1 x fountain",
+		// a price is no number of pieces, in words too
+		"a comb / I take it if it is under ten dollars":            "1 x comb",
+		"the fountain / I take it if it is under ten dollars":      "",
+		"the fountain / I take it, not over twelve dollars":        "",
+		"buy a brush for less than ten dollars":                    "1 x brush",
+		"a comb / I take it, I have 2 five dollar coupons":         "1 x comb",
+		"a comb / I take it, five dollars for shipping is ok":      "1 x comb",
+		"a comb / two dollars less somewhere else, but I take it":  "1 x comb",
+		"a comb / I take five, ten dollars each is fine":           "5 x comb",
+		"a comb / between five and ten dollars is fine, I take it": "1 x comb",
+		"a comb / ten dollars? / I take it":                        "1 x comb",
+		"a comb / I take it for 6 dollars":                         "", // the only thing for that is another one
+		"a comb / I take it if it is under nine fifty":             "1 x comb",
+		"a comb / I take it if it is under two dozen dollars":      "1 x comb",
+		"a comb / I take it, my cat is under ten":                  "1 x comb",
+		"a comb / I take up to ten":                                "10 x comb",
+		// half a dozen, times, sizes and stars
+		"buy half a dozen combs":                          "6 x comb",
+		"a comb / I take no less than ten":                "10 x comb",
+		"a comb / I take it, I have a half dozen already": "1 x comb",
+		"a comb / I take 1/2 dozen":                       "6 x comb",
+		"a comb / I take it, please come before 10:30 pm": "1 x comb",
+		"buy a comb, deliver at 6:30 pm":                  "1 x comb",
+		"a comb / I take it if it is under 20 cm long":    "1 x comb",
+		"buy a comb 30 cm long":                           "",
+		"a comb / I take it, 4.5 stars":                   "1 x comb",
+		"a comb / 4.5 stars, I take it":                   "1 x comb",
+		"a comb / 2/3 of my cats love it, I take it":      "1 x comb",
+		"buy 20 ceramic bowls and 10 combs":               "",
+		"buy twenty ceramic bowls and ten combs":          "",
 	} {
 		p, got := newPage(t, s), ""
 		for sentence := range strings.SplitSeq(talk, " / ") {
@@ -717,6 +747,65 @@ func TestHowPeopleWriteANumber(t *testing.T) {
 	for _, text := range []string{"2 FX2 cactus", "two FX2 cactus", "2x FX2 cactus", "FX2 cactus x2", "FX2 cactus, number:2", "FX2 cactus, number : 2", "a number of FX2 cactus: 2", "FX2 cactus at 6:00, 2 pieces"} {
 		if q := understand(text); q.number != 2 || !slices.Equal(q.words, []string{"fx2", "cactus"}) {
 			t.Errorf("%s: %d pieces, words %q", text, q.number, q.words)
+		}
+	}
+	for text, want := range map[string]int{
+		"half a dozen": 6, "half of a dozen": 6, "a half dozen": 6, "1/2 dozen": 6, "half a dozen pieces": 6, "a dozen": 12,
+	} {
+		for _, sentence := range []string{"I take " + text, "make it " + text, "I need " + text + " combs", "add " + text + " more"} {
+			if q := understand(sentence); q.number != want || q.has(other) {
+				t.Errorf("%s: %d pieces", sentence, q.number)
+			}
+		}
+	}
+	for _, text := range []string{"I take 1.5", "I take 1,5", "make it 0.5, please", "add 2.5", "1.5 of the first one", "the first one, 1.5 pieces",
+		"2.5 of them", "I take one and a half dozen", "buy 1 1/2 dozen combs", "I take 1.5 dozen"} {
+		if q := understand(text); !q.has(other) {
+			t.Errorf("%s: %d pieces, but nobody can take these", text, q.number)
+		}
+	}
+	for _, text := range []string{"3.5 oz tins", "I need 4.5 pounds of kibble", "I need 1/2 pound of kibble", "a 1.5 gallon fountain", "is it rated 4.5 of the 5 stars?",
+		"1/2 of the litter is on the floor, I need a mat", "do you have version 2.0 of the fountain?", "a brush and a half dozen bowls"} {
+		if understand(text).has(other) {
+			t.Errorf("%s: this has an answer", text)
+		}
+	}
+	for _, text := range []string{"buy MU-301,2 pieces", "buy a brush under $15,2 pieces", "buy a brush under 10,2 pieces"} { // no blank behind the comma
+		if q := understand(text); q.number != 2 || q.has(other) {
+			t.Errorf("%s: %d pieces, %v", text, q.number, q.has(other))
+		}
+	}
+}
+
+// A number in words can also be a price or an age, and a half can be anything.
+func TestNumbersThatAreNoPieces(t *testing.T) {
+	for text, most := range map[string]shop.Cents{
+		"I want to buy a comb for less than ten dollars":    1000,
+		"the first one, under twelve dollars please":        1200,
+		"I take it if it costs less than five dollars":      500,
+		"I take it, but not for more than eleven dollars":   1100,
+		"I take it, nothing over ten bucks please":          1000,
+		"I take it, up to nine euros":                       900,
+		"I take it, two dollars less would be nice":         0,
+		"I take it, my cat is under ten":                    0,
+		"the first one, my cat is one and a half years old": 0,
+		"I take it, please deliver in half an hour":         0,
+		"I take it, please deliver before 10:30":            0,
+		"the first one, between 10:00 and 12:30 please":     0,
+		"I want to buy a comb of half a pound":              0,
+	} {
+		if q := understand(text); q.number != 0 || q.has(other) || (q.most == nil) != (most == 0) || q.most != nil && *q.most != most {
+			t.Errorf("%s: %d pieces, at most %v, %v", text, q.number, q.most, q.has(other))
+		}
+	}
+	for _, text := range []string{"a brush under $ 9.5", "a brush under 9,5 euros", "buy a brush under 9.5", "a brush, I don't want to pay over 9.5"} {
+		if q := understand(text); q.most == nil || *q.most != 950 || q.number != 0 || q.has(other) {
+			t.Errorf("%s: %d pieces, at most %v, %v", text, q.number, q.most, q.has(other))
+		}
+	}
+	for _, text := range []string{"can you deliver it in half an hour?", "does it hold half a liter?", "my package is half a week late", "can I cut it in half?"} {
+		if understand(text).has(other) {
+			t.Errorf("%s: this has an answer", text)
 		}
 	}
 }
