@@ -76,6 +76,16 @@ func TestTheErrorHasEveryWrongSettingAndNoValue(t *testing.T) {
 	}
 }
 
+// Many frameworks answer at /agent/ and send whoever asks at /agent there. The
+// shop does not follow them.
+func TestAnAgentIsAskedAtItsVeryAddress(t *testing.T) {
+	for _, value := range []string{"http://agent", "http://agent/", "http://agent:8000/run", "http://agent:8000/run/"} {
+		if got, err := read(map[string]string{"MUSHOP_HELPER": value}); err != nil || got.Helper.String() != value {
+			t.Errorf("%s became %v, %v", value, got.Helper, err)
+		}
+	}
+}
+
 func TestTheHelperCanBeSwitchedOff(t *testing.T) {
 	for value, off := range map[string]bool{"none": true, "sample": false, "": false, "http://agent": false} {
 		if got, err := read(map[string]string{"MUSHOP_HELPER": value}); err != nil || got.NoHelper != off || (got.Helper != nil) != (value == "http://agent") {

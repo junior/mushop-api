@@ -58,7 +58,9 @@ func Read(env func(string) string) (Config, error) {
 		}
 		// As a browser writes it, because the shop compares the two.
 		u.Host = strings.TrimSuffix(strings.ToLower(u.Host), map[string]string{"http": ":80", "https": ":443"}[u.Scheme])
-		u.Path = strings.TrimSuffix(u.Path, "/")
+		if name != "MUSHOP_HELPER" { // the agent is asked at this very address, the others get a path behind it
+			u.Path = strings.TrimSuffix(u.Path, "/")
+		}
 		return u
 	}
 	if c.PublicURL = address("MUSHOP_PUBLIC_URL"); c.PublicURL != nil && c.PublicURL.Path != "" {

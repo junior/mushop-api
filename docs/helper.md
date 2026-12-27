@@ -18,8 +18,10 @@ There are two kinds of helper:
   MUSHOP_HELPER=http://host.docker.internal:8090 docker compose up
   ```
 
-  [services.md](services.md) says more about this address. `MUSHOP_HELPER=http://localhost:8090 go run .`
-  starts the shop without its pages, and there nobody can order.
+  [services.md](services.md) says more about this address. The shop asks at exactly the address that you
+  write, so give the whole path, and a slash at the end if the agent has one there.
+  `MUSHOP_HELPER=http://localhost:8090 go run .` starts the shop without its pages, and there nobody can
+  order.
 
 `MUSHOP_HELPER=none` is a shop without a helper.
 
