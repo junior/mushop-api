@@ -32,6 +32,11 @@ spec:
             - name: MUSHOP_PUBLIC_URL
               valueFrom:
                 configMapKeyRef: {name: mushop-address, key: url, optional: true}
+            # The agent that answers in the chat. The folder helper says it. Without
+            # it, a few rules of the program answer.
+            - name: MUSHOP_HELPER
+              valueFrom:
+                configMapKeyRef: {name: mushop-helper, key: url, optional: true}
           ports:
             - {name: http, containerPort: 8080}
             - {name: ops, containerPort: 8081} # health and metrics, not in the Service

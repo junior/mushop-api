@@ -1,10 +1,11 @@
 # In a Kubernetes cluster
 
-Four folders in [deploy/kubernetes](../deploy/kubernetes), each for `kubectl apply -k`:
+Five folders in [deploy/kubernetes](../deploy/kubernetes), each for `kubectl apply -k`:
 
 | Folder | What it is |
 |---|---|
 | `base` | the shop and its pages, with sample data |
+| `helper` | an AI agent behind the chat, with a language model of yours |
 | `gateway` | a public address, if your cluster has a Gateway |
 | `split` | `base` with catalogue, cart, customer and order as services |
 | `agents` | which tools AI assistants may use |
@@ -14,25 +15,24 @@ pod that runs as root or asks for special rights.
 
 ## The shop in a new cluster
 
-[kind](https://kind.sigs.k8s.io) makes a cluster inside a container. The images are not published yet,
-so the first command builds both, under the names that the files use.
+Any cluster will do. [kind](https://kind.sigs.k8s.io) makes one inside a container: `kind create cluster`,
+and `kind delete cluster` when you are done.
 
 ```sh
-docker compose build
-kind create cluster --name mushop
-kind load docker-image --name mushop \
-  ghcr.io/junior/mushop-api:0.1.0 ghcr.io/junior/mushop-storefront:3.2.0
 kubectl apply -k deploy/kubernetes/base
-kubectl -n mushop wait --for=condition=Available deployment --all
+kubectl -n mushop wait --for=condition=Available deployment --all --timeout=5m
 kubectl -n mushop port-forward service/mushop-api 8080:80
 ```
 
 Open http://localhost:8080. The last command stays with one pod. When that pod is replaced, start the
-command again. `kind delete cluster --name mushop` removes the cluster again.
+command again. `kubectl delete namespace mushop` removes everything.
 
-After a `git pull` or a change to the program, build and load the images again, and apply the files
-again. The image of the API keeps its name, so the cluster does not see that it is a new one. This
-starts it: `kubectl -n mushop rollout restart deployment`.
+It also works without a checkout of this repository, for every folder that you do not have to edit first.
+`kubectl` needs `git` for it:
+
+```sh
+kubectl apply -k "https://github.com/junior/mushop-api/deploy/kubernetes/base?ref=v0.1.0"
+```
 
 The Service `mushop-api` is the only way in that you need: the shop passes on what belongs to the pages.
 The program has its health and its metrics on port 8081, and the pages have their numbers on port 8888.
@@ -46,6 +46,69 @@ and new pages cannot answer at the same time: `kubectl -n mushop delete deployme
 Carts, customers and orders are in the memory of the program. They are gone when its pod starts again,
 also after an update or when a node goes away, and everybody is signed out. Two copies would be two
 different shops. So `base` has one copy, and there is a short break when a new one comes.
+
+## Your own images
+
+Build them and push them to your registry, as [the README](../README.md#make-your-own-images) says. Then
+write this into a file `kustomization.yaml` in a folder of your own:
+
+```yaml
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - https://github.com/junior/mushop-api/deploy/kubernetes/base?ref=v0.1.0
+images:
+  - {name: ghcr.io/junior/mushop-api, newName: docker.io/you/mushop-api, newTag: "1.0"}
+  - {name: ghcr.io/junior/mushop-storefront, newName: docker.io/you/mushop-storefront, newTag: "1.0"}
+```
+
+`kubectl apply -k .` in that folder starts the shop with your images. With `split` in place of `base`, the
+parts take them, too. Leave out the line of an image that you have not changed.
+
+In a cluster of kind you need no registry. Build without `--push` and load them:
+`kind load docker-image docker.io/you/mushop-api:1.0 docker.io/you/mushop-storefront:1.0`
+
+## A language model behind the chat
+
+By itself, the chat follows a few rules. `helper` puts [the example agent](../examples/agent) in their
+place. It takes any model that can use tools and has an OpenAI-compatible address. Write yours into a file
+`model.env`, without quotation marks:
+
+```sh
+MODEL_URL=https://api.example.com/v1
+MODEL_NAME=name-of-the-model
+MODEL_KEY=your-key
+```
+
+Then:
+
+```sh
+kubectl -n mushop create secret generic mushop-model --from-env-file=model.env
+kubectl -n mushop create configmap mushop-address --from-literal=url=http://localhost:8080
+kubectl apply -k deploy/kubernetes/helper
+kubectl -n mushop rollout restart deployment/mushop-api
+```
+
+The second one says where people open the shop, because the links that the agent gives them begin with it.
+Leave it out if you have applied `gateway`, which says it, too.
+
+Everybody who can open the shop can ask your model, and that can cost money. So set a spending limit where
+you get it. At most 200 questions a day reach the agent. This makes it 50:
+`kubectl -n mushop set env deployment/mushop-api MUSHOP_HELPER_RUNS=50`
+
+Without the Secret, the agent has two rules in place of the model. After a change to the Secret, start it
+again: `kubectl -n mushop rollout restart deployment/mushop-agent`
+
+For an agent of your own, this takes the place of the first and the third command:
+
+```sh
+kubectl -n mushop create configmap mushop-helper --from-literal=url=http://your-agent.your-namespace:8090
+```
+
+[helper.md](helper.md) says what such an agent has to do.
+
+`kubectl delete -k deploy/kubernetes/helper` and a restart of the shop bring its own rules back. That is
+also the first step from this folder to an agent of your own.
 
 ## A public address
 
@@ -119,7 +182,8 @@ With or without this route, no tool of the shop can order.
 
 With kind 0.33 and Kubernetes 1.37, on one node and on three: `base`, `split` and the way from one to the
 other and back, a purchase, a missing part, restarts of the shop and the catalogue, and a node that was
-drained while calls went on. The network policy was enforced in both directions.
+drained while calls went on. Also `helper`, without a model and with a small stand-in for one, and images
+of one's own. The network policies were enforced.
 
-Not tried: a real gateway. The API server accepted both routes, with the Gateway API 1.7.1, and their
-rules did what this page says in a small stand-in for a gateway.
+Not tried: a real language model and a real gateway. The API server accepted both routes, with the Gateway
+API 1.7.1, and their rules did what this page says in a small stand-in for a gateway.

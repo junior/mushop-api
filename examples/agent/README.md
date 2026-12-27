@@ -33,7 +33,15 @@ elsewhere. For example:
 MODEL_URL=http://localhost:8000/v1 MODEL_NAME=name-of-the-model go run ./examples/agent
 ```
 
-For an agent in a container, your machine is not `localhost` but `host.docker.internal`.
+With Docker, write the settings into a file, for example `model.env`, one in each line and without
+quotation marks. For an agent in a container, your machine is not `localhost` but `host.docker.internal`.
+
+```sh
+MUSHOP_HELPER=http://agent:8090 docker compose --env-file model.env --profile agent up
+```
+
+[A cluster](../../docs/kubernetes.md#a-language-model-behind-the-chat) takes the same file, but it cannot
+reach a model on your machine.
 
 | Name | Default | |
 |---|---|---|
