@@ -657,6 +657,7 @@ func TestFormsAreChecked(t *testing.T) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
+	good.Password = strings.Repeat("\u00fc", 256) // characters count, not bytes
 	c, err := s.Register(t.Context(), good)
 	must(t, err)
 	for number, want := range map[string]string{"4111-1111-1111-1234": "1234", "42": "0042", "visa": "0000"} {
