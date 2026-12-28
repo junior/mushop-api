@@ -95,7 +95,7 @@ model with an OpenAI-compatible address.
 ## Run it in a cluster
 
 ```sh
-kubectl apply -k "https://github.com/junior/mushop-api/deploy/kubernetes/base?ref=v0.1.0"
+kubectl apply -k "https://github.com/junior/mushop-api/deploy/kubernetes/base?ref=v0.1.1"
 kubectl -n mushop wait --for=condition=Available deployment --all --timeout=5m
 kubectl -n mushop port-forward service/mushop-api 8080:80
 ```
@@ -127,7 +127,7 @@ silicon.
 
 GitHub can do it for you, for both processors. Fork this repository and switch on its workflows under
 "Actions". Then push a tag with the newest version in [CHANGELOG.md](CHANGELOG.md) and a word of yours,
-like `v0.1.0-mine.1`, and the image is `ghcr.io/your-name/mushop-api:0.1.0-mine.1`. It comes only if all
+like `v0.1.1-mine.1`, and the image is `ghcr.io/your-name/mushop-api:0.1.1-mine.1`. It comes only if all
 tests pass. If others cannot get it, make it public in its settings on GitHub. The pages have
 [the same in their repository](https://github.com/junior/mushop-storefront#make-your-own-image).
 

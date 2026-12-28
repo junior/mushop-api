@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.1
+
+The shop starts with the storefront 3.2.2: products without a brand no longer make an empty line in the
+filter. The sample products all have a brand, so you need this version only with a catalogue of your own.
+The programs are the same as in 0.1.0.
+
+To update with Docker Compose, get the new files and use the same command as before. For a cluster, see
+"A newer version" in `docs/kubernetes.md`. The sample parts live in memory. So their carts, new customers
+and orders are gone afterwards.
+
 ## 0.1.0
 
 The first version.

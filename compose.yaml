@@ -17,7 +17,7 @@ x-locked: &locked
 services:
   shop:
     <<: *locked
-    image: ${REGISTRY:-ghcr.io/junior}/mushop-api:${TAG:-0.1.0}
+    image: ${REGISTRY:-ghcr.io/junior}/mushop-api:${TAG:-0.1.1}
     build: {context: ., args: {VERSION: "${TAG:-dev}"}}
     ports: ["127.0.0.1:${PORT:-8080}:8080"] # for this machine only
     environment:
@@ -36,9 +36,9 @@ services:
 
   storefront:
     <<: *locked
-    image: ${REGISTRY:-ghcr.io/junior}/mushop-storefront:${TAG:-3.2.1}
+    image: ${REGISTRY:-ghcr.io/junior}/mushop-storefront:${TAG:-3.2.2}
     build:
-      context: ${STOREFRONT:-https://github.com/junior/mushop-storefront.git#v3.2.1}
+      context: ${STOREFRONT:-https://github.com/junior/mushop-storefront.git#v3.2.2}
       args: {version: "${TAG:-}"}
     tmpfs: [/tmp]
 
@@ -49,7 +49,7 @@ services:
   agent:
     <<: *locked
     profiles: [agent]
-    image: ${REGISTRY:-ghcr.io/junior}/mushop-agent:${TAG:-0.1.0}
+    image: ${REGISTRY:-ghcr.io/junior}/mushop-agent:${TAG:-0.1.1}
     build: {context: ., dockerfile: examples/agent/Dockerfile}
     environment:
       MUSHOP_MCP: http://shop:8080/api/ucp/mcp

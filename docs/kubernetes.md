@@ -34,7 +34,7 @@ It also works without a checkout of this repository, for every folder that you d
 `kubectl` needs `git` for it:
 
 ```sh
-kubectl apply -k "https://github.com/junior/mushop-api/deploy/kubernetes/base?ref=v0.1.0"
+kubectl apply -k "https://github.com/junior/mushop-api/deploy/kubernetes/base?ref=v0.1.1"
 ```
 
 The Service `mushop-api` is the only way in that you need: the shop passes on what belongs to the pages.
@@ -43,6 +43,14 @@ No Service leads to these two.
 
 If a storefront older than 3.0.0 runs in your cluster, delete it before you apply the files, because old
 and new pages cannot answer at the same time: `kubectl -n mushop delete deployment mushop-storefront`.
+
+## A newer version
+
+Apply the same folders as before, with the newer files, or with the newer tag behind `ref=`. If you have
+changed a file, like the address in `gateway`, make the same change in the newer one first.
+
+If you use `split`, leave out `base`: `split` has it inside, and `base` alone gives the shop its own sample
+data back.
 
 ## What a restart loses
 
@@ -59,7 +67,7 @@ write this into a file `kustomization.yaml` in a folder of your own:
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - https://github.com/junior/mushop-api/deploy/kubernetes/base?ref=v0.1.0
+  - https://github.com/junior/mushop-api/deploy/kubernetes/base?ref=v0.1.1
 images:
   - {name: ghcr.io/junior/mushop-api, newName: docker.io/you/mushop-api, newTag: "1.0"}
   - {name: ghcr.io/junior/mushop-storefront, newName: docker.io/you/mushop-storefront, newTag: "1.0"}

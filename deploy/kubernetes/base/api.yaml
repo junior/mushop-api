@@ -20,7 +20,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: api
-          image: ghcr.io/junior/mushop-api:0.1.0
+          image: ghcr.io/junior/mushop-api:0.1.1
           env:
             - {name: MUSHOP_STOREFRONT, value: http://mushop-storefront}
             # Below the limit for memory, so that Go tidies up in time. When everything
