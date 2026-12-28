@@ -10,6 +10,9 @@ Five folders in [deploy/kubernetes](../deploy/kubernetes), each for `kubectl app
 | `split` | `base` with catalogue, cart, customer and order as services |
 | `agents` | which tools AI assistants may use |
 
+If you like Helm better, [its chart](https://github.com/junior/mushop-helm) starts the same, and takes its settings
+from one file.
+
 Everything goes into the namespace `mushop`. It has the level `restricted`: the cluster itself refuses a
 pod that runs as root or asks for special rights.
 
