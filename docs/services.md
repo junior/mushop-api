@@ -5,6 +5,9 @@ sample of each. Any of them can be a service instead, in any language: a program
 calls and answers with JSON. The rules stay in the shop: what a cart costs, how much it holds, who may
 see an order.
 
+[mushop-catalogue](https://github.com/junior/mushop-catalogue) is such a service: a catalogue in
+PostgreSQL, with the same products to begin with.
+
 ## Switch a part over
 
 ```sh
