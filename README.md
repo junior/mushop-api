@@ -79,6 +79,7 @@ docker compose -f compose.yaml -f compose.split.yaml up
 ```
 
 [docs/services.md](docs/services.md) says what a service has to answer, with a complete small one.
+[mushop-catalogue](https://github.com/junior/mushop-catalogue) is one for the catalogue, with PostgreSQL.
 
 The pages can be yours too: `MUSHOP_STOREFRONT` takes any web server, and
 [api/storefront.openapi.json](api/storefront.openapi.json) has the calls for its pages. Only the chat is
