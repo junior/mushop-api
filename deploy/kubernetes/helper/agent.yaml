@@ -15,7 +15,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: agent
-          image: ghcr.io/junior/mushop-agent:0.1.1
+          image: ghcr.io/junior/mushop-agent:0.2.0
           env:
             - {name: MUSHOP_MCP, value: http://mushop-api/api/ucp/mcp}
             - {name: MODEL_URL, value: http://mushop-door} # which has the key

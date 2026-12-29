@@ -1,5 +1,46 @@
 # Changelog
 
+## 0.2.0
+
+New: a door to your language model. An agent reads what strangers write, so it is better off without your key
+and without a way to the internet. That is why the program of the example agent runs a second time, as the door.
+The door has the key, and it sends the questions of the agent to your one model and nowhere else. This is so
+with Docker Compose and in Kubernetes, where the network plugin of your cluster has to enforce the rules.
+`examples/agent/README.md` says more. An agent of your own can use the door, too.
+
+You start it as before, with the same three settings of the model or without a model. In a cluster, a change to
+the Secret now needs a restart of `mushop-door`, too.
+
+To update with Docker Compose, get the new files and use the same command as before. For a cluster, see
+"A newer version" in `docs/kubernetes.md`. If you use images of your own, build them again first, also that of
+the agent, because an older one cannot be the door. "Make your own images" in the README has the command. The
+sample parts live in memory. So their carts, new customers and orders are gone afterwards.
+
+If you have changed the files for your model:
+
+- What you have added to the agent for it, like a certificate, belongs to the door now: to the service `door` in
+  `compose.yaml`, or to `deploy/kubernetes/helper/door.yaml`.
+- If the model is a service in your `compose.yaml`, too, put it into the network `model`.
+
+If you have put your own agent in the place of the example:
+
+- It gets no key, and in its container `MODEL_URL` is now the address of the door. This one leads only to the
+  model in `MODEL_NAME`. Your own three settings stay as they are, because the door gets them.
+- It reaches only the shop and the door. If it needs more, add the network `default` to the service `agent` in
+  `compose.yaml`, or a rule to `deploy/kubernetes/helper/network.yaml`.
+- `images:` in a `kustomization.yaml` would now give your image to the door, too. "A language model behind the
+  chat" in `docs/kubernetes.md` has a patch for the agent alone.
+
+If your cluster looks up names in an unusual place, the agent needs a rule for that now. "A language model
+behind the chat" in `docs/kubernetes.md` says how you notice, and what to do.
+
+Also new:
+
+- The images say which version they are, in the label `org.opencontainers.image.version`.
+- A `MODEL_URL` that does not begin with `http://` or `https://` is refused at the start, for example one with a
+  quotation mark.
+- The door follows no redirect. If your model has moved, write its new address into `MODEL_URL`.
+
 ## 0.1.1
 
 The shop starts with the storefront 3.2.2: products without a brand no longer make an empty line in the

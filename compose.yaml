@@ -17,7 +17,7 @@ x-locked: &locked
 services:
   shop:
     <<: *locked
-    image: ${REGISTRY:-ghcr.io/junior}/mushop-api:${TAG:-0.1.1}
+    image: ${REGISTRY:-ghcr.io/junior}/mushop-api:${TAG:-0.2.0}
     build: {context: ., args: {VERSION: "${TAG:-dev}"}}
     ports: ["127.0.0.1:${PORT:-8080}:8080"] # for this machine only
     environment:
@@ -50,7 +50,7 @@ services:
   agent:
     <<: *locked
     profiles: [agent]
-    image: ${REGISTRY:-ghcr.io/junior}/mushop-agent:${TAG:-0.1.1} # the door builds it
+    image: ${REGISTRY:-ghcr.io/junior}/mushop-agent:${TAG:-0.2.0} # the door builds it
     environment:
       MUSHOP_MCP: http://shop:8080/api/ucp/mcp
       MODEL_URL: http://door:8090
@@ -63,7 +63,7 @@ services:
   door:
     <<: *locked
     profiles: [agent]
-    image: ${REGISTRY:-ghcr.io/junior}/mushop-agent:${TAG:-0.1.1}
+    image: ${REGISTRY:-ghcr.io/junior}/mushop-agent:${TAG:-0.2.0}
     build: {context: ., dockerfile: examples/agent/Dockerfile, args: {VERSION: "${TAG:-dev}"}}
     command: [door]
     environment:

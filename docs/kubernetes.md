@@ -34,7 +34,7 @@ It also works without a checkout of this repository, for every folder that you d
 `kubectl` needs `git` for it:
 
 ```sh
-kubectl apply -k "https://github.com/junior/mushop-api/deploy/kubernetes/base?ref=v0.1.1"
+kubectl apply -k "https://github.com/junior/mushop-api/deploy/kubernetes/base?ref=v0.2.0"
 ```
 
 The Service `mushop-api` is the only way in that you need: the shop passes on what belongs to the pages.
@@ -67,7 +67,7 @@ write this into a file `kustomization.yaml` in a folder of your own:
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - https://github.com/junior/mushop-api/deploy/kubernetes/base?ref=v0.1.1
+  - https://github.com/junior/mushop-api/deploy/kubernetes/base?ref=v0.2.0
 images:
   - {name: ghcr.io/junior/mushop-api, newName: docker.io/you/mushop-api, newTag: "1.0"}
   - {name: ghcr.io/junior/mushop-storefront, newName: docker.io/you/mushop-storefront, newTag: "1.0"}
