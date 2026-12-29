@@ -7,7 +7,7 @@
 # you see at once that a service answers. To use one of yours, write its address
 # into the environment of the shop.
 x-part: &part
-  image: ${REGISTRY:-ghcr.io/junior}/mushop-api:${TAG:-0.1.0}
+  image: ${REGISTRY:-ghcr.io/junior}/mushop-api:${TAG:-0.1.1}
   networks: [parts]
   read_only: true
   cap_drop: [ALL]
