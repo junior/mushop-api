@@ -11,9 +11,11 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
 # No shell and no tools: the program, and the list of certificate authorities,
 # without which it could not check the https address of a model.
 FROM scratch
+ARG VERSION=dev
 LABEL org.opencontainers.image.title="mushop-agent" \
       org.opencontainers.image.description="An example of an AI agent that answers in the chat of MuShop" \
       org.opencontainers.image.source="https://github.com/junior/mushop-api" \
+      org.opencontainers.image.version="$VERSION" \
       org.opencontainers.image.licenses="Apache-2.0"
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY LICENSE /licenses/mushop-api

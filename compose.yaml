@@ -64,7 +64,7 @@ services:
     <<: *locked
     profiles: [agent]
     image: ${REGISTRY:-ghcr.io/junior}/mushop-agent:${TAG:-0.1.1}
-    build: {context: ., dockerfile: examples/agent/Dockerfile}
+    build: {context: ., dockerfile: examples/agent/Dockerfile, args: {VERSION: "${TAG:-dev}"}}
     command: [door]
     environment:
       MODEL_URL:
