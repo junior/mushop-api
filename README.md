@@ -131,7 +131,8 @@ silicon.
 GitHub can do it for you, for both processors. Fork this repository and switch on its workflows under
 "Actions". Then push a tag with the newest version in [CHANGELOG.md](CHANGELOG.md) and a word of yours,
 like `v0.1.1-mine.1`, and the images are `ghcr.io/your-name/mushop-api:0.1.1-mine.1` and
-`ghcr.io/your-name/mushop-agent:0.1.1-mine.1`. They come only if all tests pass. If others cannot get the images, make them public in their settings on
+`ghcr.io/your-name/mushop-agent:0.1.1-mine.1`. They come only if all tests pass. Push only the tag, because the
+workflow makes the release itself. If others cannot get the images, make them public in their settings on
 GitHub. The pages have
 [the same in their repository](https://github.com/junior/mushop-storefront#make-your-own-image).
 
