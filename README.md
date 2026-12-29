@@ -90,7 +90,7 @@ not in it: `POST /api/helper` speaks AG-UI, see [docs/helper.md](docs/helper.md)
 The helper of the shop follows a few rules and is no AI. `MUSHOP_HELPER` puts a real agent in its place,
 written with any framework that speaks [AG-UI](https://github.com/ag-ui-protocol/ag-ui). See
 [docs/helper.md](docs/helper.md). You can begin with [the example](examples/agent): it takes any language
-model with an OpenAI-compatible address.
+model that can use tools at an OpenAI-compatible `/chat/completions`.
 
 ## Run it in a cluster
 
@@ -121,14 +121,18 @@ To push both images to a registry of yours, give them names of yours:
 REGISTRY=docker.io/you TAG=1.0 docker compose build --push
 ```
 
+With `--profile agent` in front of `build`, the image of the example agent comes along. Its door to the model is
+the same image.
+
 Such images fit the processor of the machine that builds them. If they have to run on another one, say so:
 `DOCKER_DEFAULT_PLATFORM=linux/amd64` in front makes them for most clusters, also on a Mac with Apple
 silicon.
 
 GitHub can do it for you, for both processors. Fork this repository and switch on its workflows under
 "Actions". Then push a tag with the newest version in [CHANGELOG.md](CHANGELOG.md) and a word of yours,
-like `v0.1.1-mine.1`, and the image is `ghcr.io/your-name/mushop-api:0.1.1-mine.1`. It comes only if all
-tests pass. If others cannot get it, make it public in its settings on GitHub. The pages have
+like `v0.1.1-mine.1`, and the images are `ghcr.io/your-name/mushop-api:0.1.1-mine.1` and
+`ghcr.io/your-name/mushop-agent:0.1.1-mine.1`. They come only if all tests pass. If others cannot get the images, make them public in their settings on
+GitHub. The pages have
 [the same in their repository](https://github.com/junior/mushop-storefront#make-your-own-image).
 
 GitHub signs where our images come from. This checks it:
@@ -198,7 +202,7 @@ The program needs Go 1.27 and nothing else: it has no dependencies. Only the sec
 | [internal/sample](internal/sample) | the parts with sample data |
 | [internal/service](internal/service) | the parts as services, both sides |
 | [internal/storefront](internal/storefront) | the calls that the pages of the storefront make |
-| [internal/ucp](internal/ucp) | the door for assistants |
+| [internal/ucp](internal/ucp) | the way in for assistants |
 | [internal/helper](internal/helper) | the helper |
 | [internal/page](internal/page) | the start page and the page behind an assistant's link |
 | [api](api) | both contracts as OpenAPI files |

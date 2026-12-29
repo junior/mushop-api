@@ -33,6 +33,7 @@ services:
       MUSHOP_CUSTOMER:
       MUSHOP_ORDER:
     extra_hosts: ["host.docker.internal:host-gateway"] # a service on this machine
+    networks: [default, agent]
 
   storefront:
     <<: *locked
@@ -44,16 +45,40 @@ services:
 
   # An example of an agent that answers as the shop's helper:
   #   MUSHOP_HELPER=http://agent:8090 docker compose --profile agent up
-  # It takes a model from MODEL_URL, MODEL_NAME and MODEL_KEY in your shell. See
-  # examples/agent.
+  # The model comes from MODEL_URL, MODEL_NAME and MODEL_KEY in your shell. Only the
+  # door below gets the key. See examples/agent.
   agent:
+    <<: *locked
+    profiles: [agent]
+    image: ${REGISTRY:-ghcr.io/junior}/mushop-agent:${TAG:-0.1.1} # the door builds it
+    environment:
+      MUSHOP_MCP: http://shop:8080/api/ucp/mcp
+      MODEL_URL: http://door:8090
+      MODEL_NAME:
+    networks: [agent]
+    depends_on: [door]
+
+  # The only way from the agent to the model: the same program in another role. It
+  # has the key, so the agent needs none.
+  door:
     <<: *locked
     profiles: [agent]
     image: ${REGISTRY:-ghcr.io/junior}/mushop-agent:${TAG:-0.1.1}
     build: {context: ., dockerfile: examples/agent/Dockerfile}
+    command: [door]
     environment:
-      MUSHOP_MCP: http://shop:8080/api/ucp/mcp
       MODEL_URL:
       MODEL_NAME:
       MODEL_KEY:
+    networks: [agent, model]
     extra_hosts: ["host.docker.internal:host-gateway"] # a model on this machine
+
+networks:
+  # The agent reaches the shop and the door in here, and nothing else: no address
+  # outside, and because of the option no program on this machine either.
+  agent:
+    internal: true
+    driver_opts: {com.docker.network.bridge.inhibit_ipv4: "true"}
+  # The way out of the door. If your model runs in a container, too, put that in here,
+  # but nothing else, because whoever is in here can call the door.
+  model:

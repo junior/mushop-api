@@ -76,14 +76,18 @@ images:
 `kubectl apply -k .` in that folder starts the shop with your images. With `split` in place of `base`, the
 parts take them, too. Leave out the line of an image that you have not changed.
 
+For the folder `helper`, add it under `resources`, and one line for both the agent and its door under `images`:
+`- {name: ghcr.io/junior/mushop-agent, newName: docker.io/you/mushop-agent, newTag: "1.0"}`
+
 In a cluster of kind you need no registry. Build without `--push` and load them:
 `kind load docker-image docker.io/you/mushop-api:1.0 docker.io/you/mushop-storefront:1.0`
+With `helper`, add `docker.io/you/mushop-agent:1.0`.
 
 ## A language model behind the chat
 
 By itself, the chat follows a few rules. `helper` puts [the example agent](../examples/agent) in their
-place. It takes any model that can use tools and has an OpenAI-compatible address. Write yours into a file
-`model.env`, without quotation marks:
+place. It takes any model that can use tools at an OpenAI-compatible `/chat/completions`. The cluster has to
+reach it, so `localhost` does not work. Write yours into a file `model.env`, without quotation marks:
 
 ```sh
 MODEL_URL=https://api.example.com/v1
@@ -107,10 +111,34 @@ Everybody who can open the shop can ask your model, and that can cost money. So 
 you get it. At most 200 questions a day reach the agent. This makes it 50:
 `kubectl -n mushop set env deployment/mushop-api MUSHOP_HELPER_RUNS=50`
 
-Without the Secret, the agent has two rules in place of the model. After a change to the Secret, start it
-again: `kubectl -n mushop rollout restart deployment/mushop-agent`
+Without the Secret, the agent has two rules in place of the model.
 
-For an agent of your own, this takes the place of the first and the third command:
+`mushop-door` is the way from the agent to your model. It has the key, and
+[the agent has none](../examples/agent/README.md#no-key-for-the-agent). A NetworkPolicy lets the agent call the
+shop and this door, and nothing else. The network plugin of your cluster has to enforce it, and not every one
+does.
+
+For another model or another key, change `model.env`, delete the Secret with
+`kubectl -n mushop delete secret mushop-model`, make it again with the first command, and restart both:
+`kubectl -n mushop rollout restart deployment/mushop-agent deployment/mushop-door`
+
+If the chat gives no answer, see first whether all pods run: `kubectl -n mushop get pods`. If one cannot start,
+`kubectl -n mushop describe pod` says why. If all run, or if one starts again and again, one of these two logs
+says why. [The example](../examples/agent/README.md#no-key-for-the-agent) has the meaning of the numbers in them.
+
+```sh
+kubectl -n mushop logs deployment/mushop-door
+kubectl -n mushop logs deployment/mushop-agent
+```
+
+If the agent says there that the shop does not answer, your cluster probably looks up names in a place that
+the NetworkPolicy does not know. This shows it, behind `nameserver`:
+`kubectl -n mushop exec deployment/mushop-storefront -- cat /etc/resolv.conf`. For 10.96.0.10, write
+`- ipBlock: {cidr: 10.96.0.10/32}` under the line with `169.254.0.0/16` in
+[network.yaml](../deploy/kubernetes/helper/network.yaml), and apply the folder again. In OpenShift, the rule has
+to name the namespace `openshift-dns` and the port 5353 instead.
+
+For an agent of your own, this takes the place of the first and the third of the four commands above:
 
 ```sh
 kubectl -n mushop create configmap mushop-helper --from-literal=url=http://your-agent.your-namespace:8090
@@ -118,8 +146,23 @@ kubectl -n mushop create configmap mushop-helper --from-literal=url=http://your-
 
 [helper.md](helper.md) says what such an agent has to do.
 
+Or it takes the place of the example, and gets the door to your model, too. Write its image into
+[agent.yaml](../deploy/kubernetes/helper/agent.yaml), and use all four commands. In a `kustomization.yaml` of
+yours, this does the same, while `images:` would change the door as well:
+
+```yaml
+patches:
+  - target: {kind: Deployment, name: mushop-agent}
+    patch: |
+      - {op: replace, path: /spec/template/spec/containers/0/image, value: docker.io/you/your-agent:1.0}
+```
+
+It has to listen on port 8090 and answer at `/`. It finds the shop in `MUSHOP_MCP`, the door in `MODEL_URL` and
+the name of the model in `MODEL_NAME`, the only one that the door leads to. It cannot run as root or write to
+its disk, and it has 128 MiB of memory. If it has to call something else, add a rule to `network.yaml`.
+
 `kubectl delete -k deploy/kubernetes/helper` and a restart of the shop bring its own rules back. That is
-also the first step from this folder to an agent of your own.
+also the first step from this folder to an agent somewhere else.
 
 ## A public address
 
@@ -194,7 +237,8 @@ With or without this route, no tool of the shop can order.
 With kind 0.33 and Kubernetes 1.37, on one node and on three: `base`, `split` and the way from one to the
 other and back, a purchase, a missing part, restarts of the shop and the catalogue, and a node that was
 drained while calls went on. Also `helper`, without a model and with a small stand-in for one, and images
-of one's own. The network policies were enforced.
+of one's own. The network policies were enforced: from the place of the agent, only the shop and the door
+could be reached.
 
 Not tried: a real language model and a real gateway. The API server accepted both routes, with the Gateway
 API 1.7.1, and their rules did what this page says in a small stand-in for a gateway.

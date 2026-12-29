@@ -21,8 +21,8 @@ COPY LICENSE /licenses/mushop-api
 COPY --from=build /usr/local/go/LICENSE /licenses/go
 COPY --from=build /agent /
 USER 65532:65532
-# For the shop in the same network. The agent knows no sign-in, so do not
-# publish this port.
+# For the shop in the same network, or for the agent if this is the door. Neither
+# knows a sign-in, so do not publish this port.
 ENV AGENT_LISTEN=:8090
 EXPOSE 8090
 ENTRYPOINT ["/agent"]
