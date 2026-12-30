@@ -15,11 +15,13 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: agent
-          image: ghcr.io/junior/mushop-agent:0.1.1
+          image: ghcr.io/junior/mushop-agent:0.2.0
           env:
             - {name: MUSHOP_MCP, value: http://mushop-api/api/ucp/mcp}
-          envFrom:
-            - secretRef: {name: mushop-model, optional: true} # MODEL_URL, MODEL_NAME, MODEL_KEY
+            - {name: MODEL_URL, value: http://mushop-door} # which has the key
+            - name: MODEL_NAME
+              valueFrom:
+                secretKeyRef: {name: mushop-model, key: MODEL_NAME, optional: true}
           ports:
             - {name: http, containerPort: 8090}
           readinessProbe:

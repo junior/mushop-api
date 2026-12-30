@@ -152,8 +152,8 @@ func (s shop) call(ctx context.Context, method, name string, params object, resu
 	return nil
 }
 
-// silent writes down why the shop or the model does not answer, but not where
-// they are, and returns a sentence for the person.
+// silent writes down why the shop or the model does not answer, mostly without
+// where they are, and returns a sentence for the person.
 func silent(ctx context.Context, who string, reason error) error {
 	if e, ok := errors.AsType[*net.DNSError](reason); ok {
 		reason = errors.New(e.Err) // like "no such host"
@@ -162,8 +162,9 @@ func silent(ctx context.Context, who string, reason error) error {
 	} else if e, ok := errors.AsType[*url.Error](reason); ok {
 		reason = e.Err
 	}
-	if ctx.Err() == nil { // otherwise the person has left
-		slog.Warn("the "+who+" does not answer", "error", reason)
+	text, _, _ := strings.Cut(reason.Error(), `"`) // what Go quotes is a piece of the answer
+	if ctx.Err() == nil {                          // otherwise the person has left
+		slog.Warn("the "+who+" does not answer", "error", text)
 	}
 	return errors.New("The " + who + " does not answer. Try again later.")
 }
@@ -197,7 +198,7 @@ func post(ctx context.Context, client *http.Client, address string, header map[s
 		_, data, _ = bytes.CutLast(append([]byte("\n"), data...), []byte("\ndata:"))
 	}
 	if json.Unmarshal(data, answer) != nil || res.StatusCode != http.StatusOK {
-		return fmt.Errorf("what comes back does not fit: status %d, %q", res.StatusCode, res.Header.Get("Content-Type"))
+		return fmt.Errorf("what comes back does not fit: status %d, %s", res.StatusCode, res.Header.Get("Content-Type"))
 	}
 	return nil
 }

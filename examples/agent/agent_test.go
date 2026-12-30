@@ -348,7 +348,7 @@ type request struct {
 func newScene(t *testing.T, reply func(n int, r request) (status int, body string)) *scene {
 	s, mux := &scene{shop: sample.New()}, http.NewServeMux()
 	web.Mount(mux, "/api/ucp/", ucp.New(s.shop, web.Address{}, false, "test", web.NewMetrics()).Routes())
-	door := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	entrance := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
 		if name := r.Header.Get("Mcp-Name"); name != "" {
 			s.used = append(s.used, name)
@@ -382,7 +382,7 @@ func newScene(t *testing.T, reply func(n int, r request) (status int, body strin
 	}))
 	thinking := mind.Client()
 	thinking.Timeout = time.Minute
-	s.agent = agent{shop{"http://localhost:8080/api/ucp/mcp", door.Client()}, model{"http://model.example.com/v1", "m-1", "k-secret", thinking}}
+	s.agent = agent{shop{"http://localhost:8080/api/ucp/mcp", entrance.Client()}, model{"http://model.example.com/v1", "m-1", "k-secret", thinking}}
 	return s
 }
 

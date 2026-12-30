@@ -11,9 +11,11 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
 # No shell and no tools: the program, and the list of certificate authorities,
 # without which it could not check any https address.
 FROM scratch
+ARG VERSION=dev
 LABEL org.opencontainers.image.title="mushop-api" \
       org.opencontainers.image.description="The shop behind the MuShop storefront: a whole demo shop with sample data in one program" \
       org.opencontainers.image.source="https://github.com/junior/mushop-api" \
+      org.opencontainers.image.version="$VERSION" \
       org.opencontainers.image.licenses="Apache-2.0"
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY LICENSE /licenses/mushop-api

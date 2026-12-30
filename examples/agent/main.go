@@ -2,14 +2,17 @@
 // in AG-UI, and it shops over MCP like any other agent.
 //
 // A model chooses the tools. Without one, two rules do.
+//
+// With the argument "door", the same program is the door to the model. Then the
+// agent needs no key and no way to the internet.
 package main
 
 import (
 	"cmp"
 	"crypto/rand"
 	"encoding/json/v2"
+	"errors"
 	"fmt"
-	"log"
 	"log/slog"
 	"net"
 	"net/http"
@@ -24,20 +27,60 @@ type agent struct {
 }
 
 func main() {
-	a := agent{
-		shop{cmp.Or(os.Getenv("MUSHOP_MCP"), "http://localhost:8080/api/ucp/mcp"), &http.Client{Timeout: 10 * time.Second}},
-		model{strings.TrimSuffix(os.Getenv("MODEL_URL"), "/"), os.Getenv("MODEL_NAME"), os.Getenv("MODEL_KEY"), &http.Client{Timeout: time.Minute}},
-	}
-	if (a.model.address == "") != (a.model.name == "") {
-		log.Fatal("Set both MODEL_URL and MODEL_NAME, or neither.")
-	}
-	listener, err := net.Listen("tcp", cmp.Or(os.Getenv("AGENT_LISTEN"), "localhost:8090"))
+	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, nil)))
+	slog.SetLogLoggerLevel(slog.LevelDebug) // what Go itself logs can have a piece of an answer in it
+	err := run(os.Args[1:], func(name string) string {
+		return strings.TrimSpace(os.Getenv(name)) // a Secret or a file can leave a line break at the end
+	})
 	if err != nil {
-		log.Fatal("AGENT_LISTEN: ", err)
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
 	}
-	slog.Info("the agent is ready", "address", listener.Addr().String(), "model", cmp.Or(a.model.name, "none"))
-	server := http.Server{Handler: a.handler(), ReadTimeout: 15 * time.Second}
-	log.Fatal(server.Serve(listener))
+}
+
+// run serves the agent, or the door.
+func run(args []string, setting func(string) string) error {
+	role := "agent"
+	if len(args) > 0 {
+		role = args[0]
+	}
+	handler, err := start(role, setting)
+	if err != nil {
+		return err
+	}
+	listener, err := net.Listen("tcp", cmp.Or(setting("AGENT_LISTEN"), "localhost:8090"))
+	if err != nil {
+		return fmt.Errorf("AGENT_LISTEN: %w", err)
+	}
+	slog.Info("the "+role+" is ready", "address", listener.Addr().String(), "model", cmp.Or(setting("MODEL_NAME"), "none"))
+	server := http.Server{
+		Handler:     handler,
+		ReadTimeout: 15 * time.Second,
+		ErrorLog:    slog.NewLogLogger(slog.Default().Handler(), slog.LevelError), // a crash is still in the log
+	}
+	return server.Serve(listener)
+}
+
+// start reads the settings of the agent, or of the door. The address that the
+// agent gets can be a door without a model behind it, so only the name says
+// whether there is one.
+func start(role string, setting func(string) string) (http.Handler, error) {
+	m := model{strings.TrimSuffix(setting("MODEL_URL"), "/"), setting("MODEL_NAME"), setting("MODEL_KEY"), &http.Client{Timeout: time.Minute}}
+	switch {
+	case role != "agent" && role != "door":
+		return nil, errors.New(`The only argument is "door".`)
+	case m.address == "" && m.name != "", role == "door" && m.address != "" && m.name == "":
+		return nil, errors.New("Set both MODEL_URL and MODEL_NAME, or neither.")
+	case m.address != "" && !strings.HasPrefix(m.address, "http://") && !strings.HasPrefix(m.address, "https://"):
+		return nil, errors.New("MODEL_URL has to begin with http:// or https://, without a quotation mark.")
+	case role == "door":
+		m.client.Timeout = 2 * time.Minute // the shop waits no longer for an answer
+		// A redirect would lead to an address that is not in the settings.
+		m.client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+		return m.door(), nil
+	}
+	s := shop{cmp.Or(setting("MUSHOP_MCP"), "http://localhost:8080/api/ucp/mcp"), &http.Client{Timeout: 10 * time.Second}}
+	return agent{s, m}.handler(), nil
 }
 
 func (a agent) handler() http.Handler {

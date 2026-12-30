@@ -102,7 +102,11 @@ Try again later.", and after two minutes "The helper took too long. Try again wi
 The reason is in the log of the shop, with the message of your `RUN_ERROR` if you send one.
 
 The shop does not sign in to your agent. So keep the agent where only the shop can reach it. Everybody
-who can open the page can ask it something: set a spending limit where you get your model.
+who can open the page can ask it something: set a spending limit where you get your model. And because your
+agent reads what strangers write, it is better off without the key of your model and without a way to the
+internet. [The example](../examples/agent/README.md#no-key-for-the-agent) keeps the key in a small program of
+its own, the door to the model. Your agent can use that one, too, if it takes the place of the example in
+[compose.yaml](../compose.yaml) or in [the cluster](kubernetes.md#a-language-model-behind-the-chat).
 
 A proxy in front of the shop has to let an answer take two minutes, and must not hold the events back.
 
