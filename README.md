@@ -29,8 +29,10 @@ It is a demo: nothing is paid and nothing is sent. Do not use a real password, c
 docker compose up
 ```
 
-The first time, this downloads two small images. Then open http://localhost:8080 and sign in as `coolcat`
-with the password `coolcat`, or register somebody new.
+The first time, this downloads two small images from ghcr.io. With `REGISTRY=docker.io/mushop` in front of the
+command, they come from Docker Hub.
+
+Then open http://localhost:8080 and sign in as `coolcat` with the password `coolcat`, or register somebody new.
 At the bottom right of every page you can ask the helper of the shop.
 http://localhost:8080/api/ shows what is running, and has the helper, too. If port 8080 is taken:
 `PORT=9000 docker compose up`. To remove the containers again, use the same command with `down` in place
@@ -135,6 +137,11 @@ like `v0.2.0-mine.1`, and the images are `ghcr.io/your-name/mushop-api:0.2.0-min
 workflow makes the release itself. If others cannot get the images, make them public in their settings on
 GitHub. The pages have
 [the same in their repository](https://github.com/junior/mushop-storefront#make-your-own-image).
+
+For Docker Hub as well, make public repositories `mushop-api` and `mushop-agent` there, and a token that may
+read and write. Then open "Secrets and variables" and "Actions" in the settings of your fork. Add the token as
+the secret `DOCKERHUB_TOKEN`, and your name on Docker Hub as the variable `DOCKERHUB_USERNAME`. For a version
+that is out already, run the workflow "Docker Hub" under "Actions".
 
 GitHub signs where our images come from. This checks it:
 `gh attestation verify oci://ghcr.io/junior/mushop-api:latest --repo junior/mushop-api`
